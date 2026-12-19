@@ -605,7 +605,7 @@ function renderList() {
   const head = ui.set === 'oyo' ? '내가 만든 암송구절' : `${ui.set==='60'?ui.series:'시리즈 '+ui.series}. ${l[0]?.sn||''}`;
   $('#listT').innerHTML = `${esc(head)}<small>${SETS[ui.set].name} · 오늘 ${l.filter(c=>done[c.id]).length}/${l.length}</small>`;
   $('#addOyo').hidden = ui.set !== 'oyo';
-  $('#clist').innerHTML = l.length ? l.map(c => `<button class="vcard" data-card="${esc(c.id)}"><div class="vtop"><span class="vno">${esc(cardNo(c))}</span>${done[c.id]?'<span class="vdone">✓ 오늘 복습</span>':`<span class="note">${'●'.repeat(mastery(c.id))}${'○'.repeat(2-mastery(c.id))}</span>`}</div><div class="vtopic">${esc(c.t)}</div><div class="vref">${esc(c.ref)}</div><div class="vtext">${esc(c.x)}</div><div class="vref2">${esc(c.ref)}</div></button>`).join('')
+  $('#clist').innerHTML = l.length ? l.map(c => `<button class="vcard" data-card="${esc(c.id)}"><div class="vtop"><span class="vno">${esc(cardNo(c))}</span>${done[c.id]?'<span class="vdone">✓ 오늘 복습</span>':''}</div><div class="vtopic">${esc(c.t)}</div><div class="vref">${esc(c.ref)}</div><div class="vtext">${esc(c.x)}</div><div class="vref2">${esc(c.ref)}</div></button>`).join('')
     : '<p class="note">아직 구절이 없습니다. 오른쪽 위 + 로 추가하세요.</p>';
   $('#clist').innerHTML += nextBox(ui.set, ui.series);
 }
