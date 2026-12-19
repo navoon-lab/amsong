@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>성경암송 체크</title>
+<meta name="claude:search" content="네비게이토 주제별 성경암송 60구절과 180구절을 복습하는 휴대폰용 암송체크 앱입니다. 첫 화면의 오늘·이번 달·올해 원형 그래프로 진행 상황을 보고, 이어서 복습 버튼으로 암송카드를 열어 소리 내어 암송하면 틀린 부분이 색으로 표시됩니다. 현황 탭에는 달력과 막대 그래프, 설정 탭에는 체크 옵션·디자인 3종·기록 백업이 있습니다. 성경 암송 카드, 말씀 암송 트래커.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--bg:#F0F4F8;--card:#ffffff;--text:#333;--strong:#222;--muted:#888;--border:#E0E0E0;--soft:#F5F5F5;
+--hd-bg:#1565C0;--hd-text:#ffffff;--hd-sub:rgba(255,255,255,.78);--hd-track:rgba(255,255,255,.25);
+--r-o:#FFE082;--r-g:#B9F6CA;--r-b:#A7FFFF;
+--primary:#1565C0;--on-primary:#fff;--primary-soft:#E3F2FD;
+--ok:#26A69A;--bad:#E53935;--part:#FFA000;--sun:#E53935;--sat:#1E88E5}
+:root[data-skin=dawn]{color-scheme:dark;
+--bg:#070C17;--card:#111A2B;--text:#D7DEEA;--strong:#F1F5F9;--muted:#8A98AE;--border:#22304A;--soft:#1A2539;
+--hd-bg:#0E1A30;--hd-text:#EEF2F8;--hd-sub:#8EA0BC;--hd-track:rgba(255,255,255,.12);
+--r-o:#FCD34D;--r-g:#86EFAC;--r-b:#7DD3FC;
+--primary:#60A5FA;--on-primary:#06101F;--primary-soft:#1B2F4D;
+--ok:#34D399;--bad:#F87171;--part:#F59E0B;--sun:#F87171;--sat:#60A5FA}
+:root[data-skin=forest]{
+--bg:#ECF1EC;--border:#DCE5DE;--soft:#F1F5F2;
+--hd-bg:#1E4D3C;--hd-track:rgba(255,255,255,.22);
+--r-o:#F3D57A;--r-g:#BFE8C9;--r-b:#A7E3FF;
+--primary:#2C6A53;--primary-soft:#E2EEE8;--ok:#2E7D5B;--sat:#2C6A9A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 "Noto Sans KR",-apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+input,textarea,select{font:inherit;font-size:16px;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;width:100%}
+.app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--card);padding-bottom:76px;position:relative}
+.pane{display:none}.pane.on{display:block}
+/* header band */
+.band{background:var(--hd-bg);color:var(--hd-text);margin:0 16px;padding:14px 14px 16px;border-radius:14px}#tHome{padding-top:16px}
+:root[data-skin=dawn] .band{border:1px solid var(--border)}
+.hline{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:400;color:var(--hd-sub)}.hline span:first-child{color:var(--r-o)}
+.hdate{font-size:27px;font-weight:400;line-height:1.15;letter-spacing:-.02em;margin:2px 0 4px}
+.hmode{font-size:11px;color:var(--hd-sub);margin-bottom:10px}
+.rings{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:center}
+.rbig{text-align:center}
+.rbig svg{width:100%;max-width:155px;display:block;margin:0 auto}
+.rcap{font-size:12px;color:var(--hd-sub);margin-top:5px}
+.rcap b{font-size:15px;color:var(--hd-text);font-weight:700}
+.rside{display:grid;gap:10px}
+.rsm{text-align:center}
+.rsm svg{width:100%;max-width:76px;display:block;margin:0 auto}
+.rsm b{display:block;font-size:14px;font-weight:700;margin-top:4px}
+.rsm span{display:block;font-size:12px;font-weight:700}
+.body{padding:16px}
+.cont{width:100%;min-height:56px;border-radius:14px;background:var(--primary);color:var(--on-primary);font-weight:700;font-size:16px;padding:8px 14px;line-height:1.3}
+.cont small{display:block;font-size:13px;font-weight:500;opacity:.85}
+.sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.set{border:1px solid var(--border);background:var(--soft);border-radius:14px;padding:12px 10px;text-align:left;min-height:72px}
+.set b{display:block;font-size:17px;font-weight:800;color:var(--strong)}
+.set span{font-size:12px;color:var(--muted)}
+.set.on{border-color:var(--primary);box-shadow:0 0 0 1.5px var(--primary) inset;background:var(--primary-soft)}
+.series{display:grid;gap:8px;margin-top:10px}
+.ser{display:flex;gap:12px;align-items:center;text-align:left;background:var(--soft);border:1px solid var(--border);border-radius:14px;padding:10px 12px;min-height:56px}
+.ser .k{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:800;background:var(--primary);color:var(--on-primary);flex:none;font-size:15px}
+.ser .n{flex:1}.ser .n b{display:block;font-size:15px;color:var(--strong)}.ser .n small{color:var(--muted);font-size:12px}
+.mini{height:6px;background:var(--border);border-radius:6px;overflow:hidden;margin-top:5px}
+.mini i{display:block;height:100%;background:var(--ok)}
+.tlab{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:16px 2px 8px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile{border:1px solid var(--border);border-radius:14px;padding:10px;text-align:left;min-height:64px}
+.tile .tk{display:flex;justify-content:space-between;align-items:center}
+.tile .tk span:first-child{width:28px;height:28px;border-radius:8px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-size:13px;font-weight:800}
+.tile .tk span:last-child{font-size:13px;font-weight:700;color:var(--muted)}
+.tile .tk span.fin{color:var(--ok)}
+.tile b{display:block;font-size:14px;color:var(--strong);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.allb{display:block;width:100%;text-align:center;font-size:14px;color:var(--muted);min-height:44px;margin-top:4px}
+.weakline{display:block;width:100%;text-align:left;margin-top:12px;font-size:14px;color:var(--muted);min-height:44px;padding:10px 2px}
+.weakline b{color:var(--bad)}
+/* tab bar */
+.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;background:var(--card);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(3,1fr);z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--muted)}
+.tabbar svg{width:22px;height:22px}
+.tabbar button.on{color:var(--primary);font-weight:700}
+/* page titles */
+.ptitle{font-size:24px;font-weight:800;color:var(--strong);padding:18px 16px 0;margin:0}
+h2{font-size:17px;margin:22px 0 8px;font-weight:800;color:var(--strong)}
+.note{font-size:13px;color:var(--muted)}
+/* overlay views */
+.view{position:fixed;inset:0;background:var(--card);overflow-y:auto;z-index:10;display:none}
+.view.on{display:block}
+.vin{max-width:480px;margin:0 auto}
+.vh{position:sticky;top:0;background:var(--hd-bg);color:var(--hd-text);display:flex;gap:10px;align-items:center;padding:10px 12px;z-index:2}
+.vh h3{margin:0;font-size:17px;flex:1;line-height:1.25}
+.vh h3 small{display:block;font-size:12px;color:var(--hd-sub);font-weight:500}
+.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgb(255 255 255 / .14);flex:none;font-size:22px;color:inherit}
+.ib svg{width:22px;height:22px}
+.clist{display:grid;gap:12px;padding:14px 16px 60px}
+.vcard{background:var(--card);color:var(--text);border-radius:8px;padding:14px 16px 12px;border:1px solid var(--border);border-top:6px solid var(--primary);text-align:left;width:100%;box-shadow:0 2px 6px rgb(0 0 0 / .05)}
+.vtop{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.vno{font-weight:800;color:var(--primary)}
+.vdone{font-weight:700;color:var(--ok)}
+.vtopic{font-weight:800;font-size:18px;margin-top:2px;color:var(--strong)}
+.vref{font-weight:700;font-size:15px;margin-top:2px}
+.vtext{font-family:"Gowun Batang",serif;font-size:19px;line-height:1.75;margin:10px 0 8px;word-break:keep-all;color:var(--strong)}
+.vref2{text-align:right;font-weight:700;font-size:14px}
+.clist .vtext{font-size:16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.w{border-radius:3px;transition:background .2s,color .2s}
+.w.g{color:var(--ok)}.w.r{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent);text-decoration:underline wavy}.w.p{color:var(--part);background:color-mix(in srgb,var(--part) 16%,transparent)}
+.prac{padding:14px 16px 80px}
+.order{font-size:13px;color:var(--muted);margin:10px 0 0;text-align:center}
+.mic{display:flex;justify-content:center;margin:18px 0 8px}
+.micb{width:76px;height:76px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;box-shadow:0 6px 18px color-mix(in srgb,var(--primary) 40%,transparent)}
+.micb svg{width:34px;height:34px}
+.micb.live{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--primary) 22%,transparent)}}
+@media (prefers-reduced-motion:reduce){.micb.live{animation:none;outline:4px solid var(--primary)}}
+.heard{min-height:48px;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--muted)}
+.score{display:flex;align-items:baseline;gap:10px;margin:14px 0 6px}
+.score b{font-size:40px;font-weight:800;line-height:1}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{min-height:48px;padding:0 18px;border-radius:12px;background:var(--soft);border:1px solid var(--border);font-weight:700;flex:1;color:var(--strong)}
+.btn.pri{background:var(--primary);color:var(--on-primary);border:0}
+.btn.okb{background:var(--ok);color:#fff;border:0}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.link{color:var(--muted);text-decoration:underline;font-size:14px;min-height:44px;padding:0 6px}
+.nav{display:flex;gap:8px;margin-top:16px}
+/* stats */
+.cal{background:var(--soft);border:1px solid var(--border);border-radius:18px;padding:12px}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calh b{font-size:17px;color:var(--strong)}
+.calh .ib{background:var(--card);border:1px solid var(--border)}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.dow{font-size:12px;color:var(--muted);padding:2px 0}
+.dow:first-child{color:var(--sun)}.dow:nth-child(7){color:var(--sat)}
+.day{aspect-ratio:1;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;background:var(--card);color:var(--text);border:1px solid var(--border)}
+.day[data-l="1"]{background:color-mix(in srgb,var(--part) 30%,var(--card));border-color:transparent}
+.day[data-l="2"]{background:color-mix(in srgb,var(--ok) 35%,var(--card));border-color:transparent}
+.day[data-l="3"]{background:color-mix(in srgb,var(--ok) 65%,var(--card));border-color:transparent}
+.day[data-l="4"]{background:var(--ok);color:#fff;font-weight:800;border-color:transparent}
+.day.t{box-shadow:0 0 0 2px var(--primary) inset}
+.day small{font-size:10px;line-height:1;opacity:.85}
+.day.e{background:none;border:0}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block;margin-right:4px;vertical-align:-1px}
+.dayinfo{font-size:14px;margin-top:10px;min-height:20px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi{background:var(--soft);border:1px solid var(--border);border-radius:14px;padding:12px}
+.kpi b{font-size:24px;font-weight:800;display:block;line-height:1.1;color:var(--strong)}
+.kpi span{font-size:12px;color:var(--muted)}
+.box{background:var(--soft);border:1px solid var(--border);border-radius:18px;padding:14px;margin-top:10px}
+.brow{display:grid;grid-template-columns:2.6em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:13px;margin:7px 0}
+.btrack{height:12px;border-radius:6px;background:var(--border);overflow:hidden;display:flex}
+.btrack i{display:block;height:100%}
+.chart{display:flex;align-items:flex-end;gap:2px;height:110px;position:relative;margin-top:8px;border-bottom:1px solid var(--border)}
+.chart i{flex:1;border-radius:3px 3px 0 0;min-height:2px;background:var(--muted);opacity:.5}
+.chart i.up{background:var(--ok);opacity:1}
+.chart i.z{background:var(--border);opacity:1}
+.goal{position:absolute;left:0;right:0;border-top:2px dashed var(--muted)}
+.goal span{position:absolute;right:0;bottom:2px;font-size:11px;color:var(--muted);background:var(--soft);padding:0 3px}
+.cap{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+.weak{display:grid;gap:6px;margin-top:8px}
+.weak button{display:flex;justify-content:space-between;gap:8px;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-height:44px;font-size:14px}
+.weak button b{color:var(--bad)}
+/* settings */
+.sbox{background:var(--soft);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:14px}
+.sbox h4{margin:0 0 8px;font-size:16px;color:var(--strong)}
+.opt{display:flex;gap:10px;align-items:center;padding:10px 4px;min-height:48px;border-bottom:1px solid var(--border);cursor:pointer}
+.opt:last-child{border:0}
+.opt input{width:20px;height:20px;flex:none;accent-color:var(--primary)}
+.opt small{display:block;color:var(--muted);font-size:13px}
+.skins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.skin{border-radius:14px;padding:8px;text-align:center;border:2px solid var(--border);background:var(--card)}
+.skin.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.skin .pv{border-radius:10px;overflow:hidden;margin-bottom:6px}
+.skin .pv div{height:34px}
+.skin .pv p{margin:0;height:22px}
+.skin b{font-size:14px;color:var(--strong)}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--strong);color:var(--card);padding:10px 18px;border-radius:12px;z-index:50;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.modal{position:fixed;inset:0;background:rgb(0 0 0 / .45);z-index:40;display:none;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:18px 16px 24px;max-height:90vh;overflow:auto}
+.sheet h3{color:var(--strong)}
+.sheet label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.oyoitem{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:14px}
+.oyoitem span{flex:1}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1565C0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="암송복습">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js'));</script>
+</head>
+<body>
+<div class="app">
+  <!-- 암송 탭 -->
+  <section class="pane on" id="tHome">
+    <div class="band">
+      <div class="hline"><span>암송복습 60구절 · 180구절</span><span id="hy"></span></div>
+      <div class="hdate" id="hd"></div>
+      <div class="hmode" id="hmode"></div>
+      <div class="rings" id="rings"></div>
+    </div>
+    <div class="body">
+      <button class="cont" id="contB"></button>
+      <div class="tlab"><span>시리즈 · 오늘 진행</span></div>
+      <div class="tiles" id="tiles"></div>
+      <button class="allb" id="allB">60구절 · 180구절 전체 보기 ›</button>
+      <div id="allBox" hidden>
+        <div class="sets" id="sets"></div>
+        <div class="series" id="series"></div>
+      </div>
+      <button class="weakline" id="weakLine" hidden></button>
+    </div>
+  </section>
+
+  <!-- 현황 탭 -->
+  <section class="pane" id="tStats">
+    <h1 class="ptitle">현황</h1>
+    <div class="body">
+      <div class="kpis" id="kpis"></div>
+      <h2>달력</h2>
+      <div class="cal">
+        <div class="calh"><button class="ib" id="calPrev" aria-label="이전 달">‹</button><b id="calT"></b><button class="ib" id="calNext" aria-label="다음 달">›</button></div>
+        <div class="grid7" id="calG"></div>
+        <div class="legend" id="legend"></div>
+        <div class="dayinfo" id="dayInfo">날짜를 누르면 그날 복습한 구절이 보입니다.</div>
+      </div>
+      <h2>최근 30일</h2>
+      <div class="box">
+        <div class="note" id="chartNote"></div>
+        <div class="chart" id="chart"></div>
+        <div class="cap"><span id="c0"></span><span>오늘</span></div>
+      </div>
+      <h2>구절 숙달</h2>
+      <div class="box">
+        <div class="note">진한 색: 서로 다른 3일 이상 통과 · 연한 색: 한 번 이상 통과</div>
+        <div id="sbars"></div>
+      </div>
+      <h2>다시 볼 카드</h2>
+      <div class="box">
+        <div class="note">최근 암송 정확도가 기준보다 낮은 카드입니다.</div>
+        <div class="weak" id="weak"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 설정 탭 -->
+  <section class="pane" id="tSet">
+    <h1 class="ptitle">설정</h1>
+    <div class="body">
+      <div class="sbox"><h4>1. 체크 옵션</h4><div id="modes"></div>
+        <label class="opt" style="border:0"><span style="flex:1">통과 기준 정확도<small>이 점수 이상이면 '복습 완료'를 누를 수 있어요</small></span>
+          <select id="thr" style="width:96px"><option value="80">80%</option><option value="85">85%</option><option value="90">90%</option><option value="95">95%</option><option value="100">100%</option></select></label>
+      </div>
+      <div class="sbox"><h4>2. 디자인</h4><div class="skins" id="skins"></div></div>
+      <div class="sbox"><h4>3. 기록 백업</h4>
+        <p class="note" id="cloudSt">클라우드 자동 백업 확인 중…</p>
+        <div class="btns"><button class="btn pri" id="dlB">백업 파일 저장</button><button class="btn" id="cpB">백업 내용 복사</button></div>
+        <div class="btns"><button class="btn" id="ldB">백업 불러오기</button><input type="file" id="ldF" accept=".json,application/json" hidden></div>
+        <p class="note">불러오면 지금 기록과 합쳐집니다(같은 날 같은 카드는 더 높은 점수로).</p>
+      </div>
+      <div class="sbox"><h4>내가 만든 암송구절 (OYO)</h4>
+        <div id="oyoList"></div>
+        <div class="btns"><button class="btn" id="oyoAdd">+ 구절 추가</button></div>
+      </div>
+      <div class="sbox"><h4>본문 번역</h4>
+        <p class="note">기본 본문은 개역한글판입니다. 개역개정으로 외우신다면 따로 받아 둔 「개역개정_불러오기.json」 파일을 위의 「백업 불러오기」로 한 번 여세요. 다른 본문도 아래에 한 줄에 한 구절씩 붙여 넣어 바꿀 수 있습니다. 바꾼 본문은 이 기기와 백업 파일에만 저장됩니다.</p>
+        <p class="note" style="margin:6px 0">형식 예: <b>고린도후서 5:17 | 그런즉 누구든지…</b> 또는 <b>고린도후서 5:17 그런즉 누구든지…</b> (장절은 카드와 같게, 책 이름은 전체 이름으로)</p>
+        <textarea id="bulkIn" rows="6" placeholder="고린도후서 5:17 | 본문"></textarea>
+        <div class="btns"><button class="btn pri" id="bulkB">붙여 넣은 본문 적용</button></div>
+        <p class="note" id="bulkMsg"></p>
+        <p class="note" id="editCnt"></p>
+        <div class="btns"><button class="btn" id="resetAll">모든 카드를 기본 본문(개역한글)으로 되돌리기</button></div>
+        <p class="note" style="margin-top:8px">카드 한 장씩 바꾸려면 암송 화면 오른쪽 위 연필 버튼을 누르세요. 편집 창에서 본문을 직접 고칠 수 있습니다.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabbar" id="tabbar">
+  <button class="on" data-tab="tHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>암송</button>
+  <button data-tab="tStats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8h-8z"/></svg>현황</button>
+  <button data-tab="tSet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>설정</button>
+</nav>
+
+<!-- 카드 목록 -->
+<div class="view" id="listV"><div class="vin">
+  <div class="vh"><button class="ib" data-back aria-label="뒤로">‹</button><h3 id="listT"></h3><button class="ib" id="addOyo" aria-label="구절 추가" hidden>+</button></div>
+  <div class="clist" id="clist"></div>
+</div></div>
+
+<!-- 암송 체크 -->
+<div class="view" id="pracV"><div class="vin">
+  <div class="vh"><button class="ib" data-back aria-label="뒤로">‹</button><h3 id="pracT"></h3><button class="ib" id="editBtn" aria-label="카드 편집"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button></div>
+  <div class="prac">
+    <div class="vcard" id="pcard"></div>
+    <p class="order">주제 → 장절 → 말씀 → 장절 순서로 암송하세요</p>
+    <div class="mic"><button class="micb" id="micB" aria-label="암송 시작"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg></button></div>
+    <div class="heard" id="heard">마이크를 누르고 암송하세요. 다 끝나면 다시 눌러 멈춥니다.</div>
+    <div class="score" id="score"></div>
+    <div class="btns">
+      <button class="btn" id="retryB">다시 암송</button>
+      <button class="btn okb" id="passB" disabled>복습 완료 체크</button>
+    </div>
+    <div style="text-align:center"><button class="link" id="manualB">음성 없이 직접 체크</button></div>
+    <div class="nav"><button class="btn" id="prevB">‹ 이전 카드</button><button class="btn" id="nextB">다음 카드 ›</button></div>
+  </div>
+</div></div>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<div id="errBox" style="display:none;position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#fff3f3;color:#a00;border:2px solid #e53935;border-radius:12px;padding:10px 12px;font-size:13px;white-space:pre-wrap"></div>
+<script>
+window.addEventListener('error', e => { const b = document.getElementById('errBox'); b.style.display = 'block'; b.textContent += '오류: ' + (e.message || e.type) + (e.lineno ? ' (줄 ' + e.lineno + ')' : '') + '\n'; });
+window.addEventListener('unhandledrejection', e => { const b = document.getElementById('errBox'); b.style.display = 'block'; b.textContent += '오류: ' + (e.reason && (e.reason.message || e.reason.code) || e.reason) + '\n'; });
+</script>
+<script>
+const V = [{"id":"60-A-1","set":"60","s":"A","sn":"새로운 삶","t":"중심되신 그리스도","ref":"고린도후서 5:17","x":"그런즉 누구든지 그리스도 안에 있으면 새로운 피조물이라 이전 것은 지나갔으니 보라 새 것이 되었도다"},{"id":"60-A-2","set":"60","s":"A","sn":"새로운 삶","t":"중심되신 그리스도","ref":"갈라디아서 2:20","x":"내가 그리스도와 함께 십자가에 못 박혔나니 그런즉 이제는 내가 산 것이 아니요 오직 내 안에 그리스도께서 사신 것이라 이제 내가 육체 가운데 사는 것은 나를 사랑하사 나를 위하여 자기 몸을 버리신 하나님의 아들을 믿는 믿음 안에서 사는 것이라"},{"id":"60-A-3","set":"60","s":"A","sn":"새로운 삶","t":"그리스도께 순종","ref":"로마서 12:1","x":"그러므로 형제들아 내가 하나님의 모든 자비하심으로 너희를 권하노니 너희 몸을 하나님이 기뻐하시는 거룩한 산 제사로 드리라 이는 너희의 드릴 영적 예배니라"},{"id":"60-A-4","set":"60","s":"A","sn":"새로운 삶","t":"그리스도께 순종","ref":"요한복음 14:21","x":"나의 계명을 가지고 지키는 자라야 나를 사랑하는 자니 나를 사랑하는 자는 내 아버지께 사랑을 받을 것이요 나도 그를 사랑하여 그에게 나를 나타내리라"},{"id":"60-A-5","set":"60","s":"A","sn":"새로운 삶","t":"말씀","ref":"디모데후서 3:16","x":"모든 성경은 하나님의 감동으로 된 것으로 교훈과 책망과 바르게 함과 의로 교육하기에 유익하니"},{"id":"60-A-6","set":"60","s":"A","sn":"새로운 삶","t":"말씀","ref":"여호수아 1:8","x":"이 율법책을 네 입에서 떠나지 말게 하며 주야로 그것을 묵상하여 그 가운데 기록한대로 다 지켜 행하라 그리하면 네 길이 평탄하게 될 것이라 네가 형통하리라"},{"id":"60-A-7","set":"60","s":"A","sn":"새로운 삶","t":"기도","ref":"요한복음 15:7","x":"너희가 내 안에 거하고 내 말이 너희 안에 거하면 무엇이든지 원하는 대로 구하라 그리하면 이루리라"},{"id":"60-A-8","set":"60","s":"A","sn":"새로운 삶","t":"기도","ref":"빌립보서 4:6-7","x":"아무 것도 염려하지 말고 오직 모든 일에 기도와 간구로, 너희 구할 것을 감사함으로 하나님께 아뢰라 그리하면 모든 지각에 뛰어난 하나님의 평강이 그리스도 예수 안에서 너희 마음과 생각을 지키시리라"},{"id":"60-A-9","set":"60","s":"A","sn":"새로운 삶","t":"교제","ref":"마태복음 18:20","x":"두세 사람이 내 이름으로 모인 곳에는 나도 그들 중에 있느니라"},{"id":"60-A-10","set":"60","s":"A","sn":"새로운 삶","t":"교제","ref":"히브리서 10:24-25","x":"서로 돌아보아 사랑과 선행을 격려하며 모이기를 폐하는 어떤 사람들의 습관과 같이 하지 말고 오직 권하여 그 날이 가까움을 볼수록 더욱 그리하자"},{"id":"60-A-11","set":"60","s":"A","sn":"새로운 삶","t":"증거","ref":"마태복음 4:19","x":"말씀하시되 나를 따라 오너라 내가 너희로 사람을 낚는 어부가 되게 하리라 하시니"},{"id":"60-A-12","set":"60","s":"A","sn":"새로운 삶","t":"증거","ref":"로마서 1:16","x":"내가 복음을 부끄러워하지 아니하노니 이 복음은 모든 믿는 자에게 구원을 주시는 하나님의 능력이 됨이라 첫째는 유대인에게요 또한 헬라인에게로다"},{"id":"60-B-1","set":"60","s":"B","sn":"그리스도를 전파함","t":"모든 사람이 죄를 지었음","ref":"로마서 3:23","x":"모든 사람이 죄를 범하였으매 하나님의 영광에 이르지 못하더니"},{"id":"60-B-2","set":"60","s":"B","sn":"그리스도를 전파함","t":"모든 사람이 죄를 지었음","ref":"이사야 53:6","x":"우리는 다 양 같아서 그릇 행하여 각기 제 길로 갔거늘 여호와께서는 우리 무리의 죄악을 그에게 담당시키셨도다"},{"id":"60-B-3","set":"60","s":"B","sn":"그리스도를 전파함","t":"죄의 형벌","ref":"로마서 6:23","x":"죄의 삯은 사망이요 하나님의 은사는 그리스도 예수 우리 주 안에 있는 영생이니라"},{"id":"60-B-4","set":"60","s":"B","sn":"그리스도를 전파함","t":"죄의 형벌","ref":"히브리서 9:27","x":"한번 죽는 것은 사람에게 정하신 것이요 그 후에는 심판이 있으리니"},{"id":"60-B-5","set":"60","s":"B","sn":"그리스도를 전파함","t":"그리스도께서 형벌을 받으심","ref":"로마서 5:8","x":"우리가 아직 죄인 되었을 때에 그리스도께서 우리를 위하여 죽으심으로 하나님께서 우리에게 대한 자기의 사랑을 확증하셨느니라"},{"id":"60-B-6","set":"60","s":"B","sn":"그리스도를 전파함","t":"그리스도께서 형벌을 받으심","ref":"베드로전서 3:18","x":"그리스도께서도 한 번 죄를 위하여 죽으사 의인으로서 불의한 자를 대신하셨으니 이는 우리를 하나님 앞으로 인도하려 하심이라 육체로는 죽임을 당하시고 영으로는 살리심을 받으셨으니"},{"id":"60-B-7","set":"60","s":"B","sn":"그리스도를 전파함","t":"구원은 행위로 되지 않음","ref":"에베소서 2:8-9","x":"너희가 그 은혜를 인하여 믿음으로 말미암아 구원을 얻었나니 이것이 너희에게서 난 것이 아니요 하나님의 선물이라 행위에서 난 것이 아니니 이는 누구든지 자랑치 못하게 함이니라"},{"id":"60-B-8","set":"60","s":"B","sn":"그리스도를 전파함","t":"구원은 행위로 되지 않음","ref":"디도서 3:5","x":"우리를 구원하시되 우리의 행한 바 의로운 행위로 말미암지 아니하고 오직 그의 긍휼하심을 좇아 중생의 씻음과 성령의 새롭게 하심으로 하셨나니"},{"id":"60-B-9","set":"60","s":"B","sn":"그리스도를 전파함","t":"그리스도를 영접해야 함","ref":"요한복음 1:12","x":"영접하는 자 곧 그 이름을 믿는 자들에게는 하나님의 자녀가 되는 권세를 주셨으니"},{"id":"60-B-10","set":"60","s":"B","sn":"그리스도를 전파함","t":"그리스도를 영접해야 함","ref":"요한계시록 3:20","x":"볼지어다 내가 문 밖에 서서 두드리노니 누구든지 내 음성을 듣고 문을 열면 내가 그에게로 들어가 그로 더불어 먹고 그는 나로 더불어 먹으리라"},{"id":"60-B-11","set":"60","s":"B","sn":"그리스도를 전파함","t":"구원의 확신","ref":"요한일서 5:13","x":"내가 하나님의 아들의 이름을 믿는 너희에게 이것을 쓴 것은 너희로 하여금 너희에게 영생이 있음을 알게 하려 함이라"},{"id":"60-B-12","set":"60","s":"B","sn":"그리스도를 전파함","t":"구원의 확신","ref":"요한복음 5:24","x":"내가 진실로 진실로 너희에게 이르노니 내 말을 듣고 또 나 보내신 이를 믿는 자는 영생을 얻었고 심판에 이르지 아니하나니 사망에서 생명으로 옮겼느니라"},{"id":"60-C-1","set":"60","s":"C","sn":"하나님을 의지함","t":"하나님의 성령","ref":"고린도전서 3:16","x":"너희가 하나님의 성전인 것과 하나님의 성령이 너희 안에 거하시는 것을 알지 못하느뇨"},{"id":"60-C-2","set":"60","s":"C","sn":"하나님을 의지함","t":"하나님의 성령","ref":"고린도전서 2:12","x":"우리가 세상의 영을 받지 아니하고 오직 하나님께로 온 영을 받았으니 이는 우리로 하여금 하나님께서 우리에게 은혜로 주신 것들을 알게 하려 하심이라"},{"id":"60-C-3","set":"60","s":"C","sn":"하나님을 의지함","t":"하나님의 능력","ref":"이사야 41:10","x":"두려워 말라 내가 너와 함께 함이니라 놀라지 말라 나는 네 하나님이 됨이니라 내가 너를 굳세게 하리라 참으로 너를 도와주리라 참으로 나의 의로운 오른손으로 너를 붙들리라"},{"id":"60-C-4","set":"60","s":"C","sn":"하나님을 의지함","t":"하나님의 능력","ref":"빌립보서 4:13","x":"내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라"},{"id":"60-C-5","set":"60","s":"C","sn":"하나님을 의지함","t":"하나님의 신실하심","ref":"예레미야애가 3:22-23","x":"여호와의 자비와 긍휼이 무궁하시므로 우리가 진멸되지 아니함이니이다 이것이 아침마다 새로우니 주의 성실이 크도소이다"},{"id":"60-C-6","set":"60","s":"C","sn":"하나님을 의지함","t":"하나님의 신실하심","ref":"민수기 23:19","x":"하나님은 인생이 아니시니 식언치 않으시고 인자가 아니시니 후회가 없으시도다 어찌 그 말씀하신 바를 행치 않으시며 하신 말씀을 실행치 않으시랴"},{"id":"60-C-7","set":"60","s":"C","sn":"하나님을 의지함","t":"하나님의 평안","ref":"이사야 26:3","x":"주께서 심지가 견고한 자를 평강에 평강으로 지키시리니 이는 그가 주를 의뢰함이니이다"},{"id":"60-C-8","set":"60","s":"C","sn":"하나님을 의지함","t":"하나님의 평안","ref":"베드로전서 5:7","x":"너희 염려를 다 주께 맡겨 버리라 이는 저가 너희를 권고하심이니라"},{"id":"60-C-9","set":"60","s":"C","sn":"하나님을 의지함","t":"하나님의 공급하심","ref":"로마서 8:32","x":"자기 아들을 아끼지 아니하시고 우리 모든 사람을 위하여 내어 주신 이가 어찌 그 아들과 함께 모든 것을 우리에게 은사로 주지 아니하시겠느뇨"},{"id":"60-C-10","set":"60","s":"C","sn":"하나님을 의지함","t":"하나님의 공급하심","ref":"빌립보서 4:19","x":"나의 하나님이 그리스도 예수 안에서 영광 가운데 그 풍성한 대로 너희 모든 쓸 것을 채우시리라"},{"id":"60-C-11","set":"60","s":"C","sn":"하나님을 의지함","t":"시험을 이기는 힘","ref":"고린도전서 10:13","x":"사람이 감당할 시험 밖에는 너희에게 당한 것이 없나니 오직 하나님은 미쁘사 너희가 감당치 못할 시험 당함을 허락지 아니하시고 시험 당할 즈음에 또한 피할 길을 내사 너희로 능히 감당하게 하시느니라"},{"id":"60-C-12","set":"60","s":"C","sn":"하나님을 의지함","t":"시험을 이기는 힘","ref":"히브리서 2:18","x":"자기가 시험을 받아 고난을 당하셨은즉 시험 받는 자들을 능히 도우시느니라"},{"id":"60-D-1","set":"60","s":"D","sn":"그리스도 제자의 자격","t":"그리스도를 첫째로","ref":"마태복음 6:33","x":"너희는 먼저 그의 나라와 그의 의를 구하라 그리하면 이 모든 것을 너희에게 더하시리라"},{"id":"60-D-2","set":"60","s":"D","sn":"그리스도 제자의 자격","t":"그리스도를 첫째로","ref":"누가복음 9:23","x":"또 무리에게 이르시되 아무든지 나를 따라 오려거든 자기를 부인하고 날마다 제 십자가를 지고 나를 좇을 것이니라"},{"id":"60-D-3","set":"60","s":"D","sn":"그리스도 제자의 자격","t":"세상을 따르지 말라","ref":"요한일서 2:15-16","x":"이 세상이나 세상에 있는 것들을 사랑치 말라 누구든지 세상을 사랑하면 아버지의 사랑이 그 속에 있지 아니하니 이는 세상에 있는 모든 것이 육신의 정욕과 안목의 정욕과 이생의 자랑이니 다 아버지께로 좇아 온 것이 아니요 세상으로 좇아 온 것이라"},{"id":"60-D-4","set":"60","s":"D","sn":"그리스도 제자의 자격","t":"세상을 따르지 말라","ref":"로마서 12:2","x":"너희는 이 세대를 본받지 말고 오직 마음을 새롭게 함으로 변화를 받아 하나님의 선하시고 기뻐하시고 온전하신 뜻이 무엇인지 분별하도록 하라"},{"id":"60-D-5","set":"60","s":"D","sn":"그리스도 제자의 자격","t":"흔들리지 말라","ref":"고린도전서 15:58","x":"그러므로 내 사랑하는 형제들아 견고하며 흔들리지 말며 항상 주의 일에 더욱 힘쓰는 자들이 되라 이는 너희 수고가 주 안에서 헛되지 않은 줄을 앎이니라"},{"id":"60-D-6","set":"60","s":"D","sn":"그리스도 제자의 자격","t":"흔들리지 말라","ref":"히브리서 12:3","x":"너희가 피곤하여 낙심치 않기 위하여 죄인들의 이같이 자기에게 거역한 일을 참으신 자를 생각하라"},{"id":"60-D-7","set":"60","s":"D","sn":"그리스도 제자의 자격","t":"남을 섬기라","ref":"마가복음 10:45","x":"인자의 온 것은 섬김을 받으려 함이 아니라 도리어 섬기려 하고 자기 목숨을 많은 사람의 대속물로 주려 함이니라"},{"id":"60-D-8","set":"60","s":"D","sn":"그리스도 제자의 자격","t":"남을 섬기라","ref":"고린도후서 4:5","x":"우리가 우리를 전파하는 것이 아니라 오직 그리스도 예수의 주 되신 것과 또 예수를 위하여 우리가 너희의 종 된 것을 전파함이라"},{"id":"60-D-9","set":"60","s":"D","sn":"그리스도 제자의 자격","t":"드리는 생활","ref":"잠언 3:9-10","x":"네 재물과 네 소산물의 처음 익은 열매로 여호와를 공경하라 그리하면 네 창고가 가득히 차고 네 즙틀에 새 포도즙이 넘치리라"},{"id":"60-D-10","set":"60","s":"D","sn":"그리스도 제자의 자격","t":"드리는 생활","ref":"고린도후서 9:6-7","x":"이것이 곧 적게 심는 자는 적게 거두고 많이 심는 자는 많이 거둔다 하는 말이로다 각각 그 마음에 정한 대로 할 것이요 인색함으로나 억지로 하지 말지니 하나님은 즐겨 내는 자를 사랑하시느니라"},{"id":"60-D-11","set":"60","s":"D","sn":"그리스도 제자의 자격","t":"세계 비전","ref":"사도행전 1:8","x":"오직 성령이 너희에게 임하시면 너희가 권능을 받고 예루살렘과 온 유대와 사마리아와 땅 끝까지 이르러 내 증인이 되리라 하시니라"},{"id":"60-D-12","set":"60","s":"D","sn":"그리스도 제자의 자격","t":"세계 비전","ref":"마태복음 28:19-20","x":"그러므로 너희는 가서 모든 족속으로 제자를 삼아 아버지와 아들과 성령의 이름으로 침례를 주고 내가 너희에게 분부한 모든 것을 가르쳐 지키게 하라 볼지어다 내가 세상 끝날까지 너희와 항상 함께 있으리라 하시니라"},{"id":"60-E-1","set":"60","s":"E","sn":"그리스도를 닮아감","t":"사랑","ref":"요한복음 13:34-35","x":"새 계명을 너희에게 주노니 서로 사랑하라 내가 너희를 사랑한 것 같이 너희도 서로 사랑하라 너희가 서로 사랑하면 이로써 모든 사람이 너희가 내 제자인 줄 알리라"},{"id":"60-E-2","set":"60","s":"E","sn":"그리스도를 닮아감","t":"사랑","ref":"요한일서 3:18","x":"자녀들아 우리가 말과 혀로만 사랑하지 말고 오직 행함과 진실함으로 하자"},{"id":"60-E-3","set":"60","s":"E","sn":"그리스도를 닮아감","t":"겸손","ref":"빌립보서 2:3-4","x":"아무 일에든지 다툼이나 허영으로 하지 말고 오직 겸손한 마음으로 각각 자기보다 남을 낫게 여기고 각각 자기 일을 돌아볼 뿐더러 또한 각각 다른 사람들의 일을 돌아보아 나의 기쁨을 충만케 하라"},{"id":"60-E-4","set":"60","s":"E","sn":"그리스도를 닮아감","t":"겸손","ref":"베드로전서 5:5-6","x":"젊은 자들아 이와 같이 장로들에게 순복하고 다 서로 겸손으로 허리를 동이라 하나님이 교만한 자를 대적하시되 겸손한 자들에게는 은혜를 주시느니라 그러므로 하나님의 능하신 손 아래서 겸손하라 때가 되면 너희를 높이시리라"},{"id":"60-E-5","set":"60","s":"E","sn":"그리스도를 닮아감","t":"순결","ref":"에베소서 5:3","x":"음행과 온갖 더러운 것과 탐욕은 너희 중에서 그 이름이라도 부르지 말라 이는 성도의 마땅한 바니라"},{"id":"60-E-6","set":"60","s":"E","sn":"그리스도를 닮아감","t":"순결","ref":"베드로전서 2:11","x":"사랑하는 자들아 나그네와 행인 같은 너희를 권하노니 영혼을 거스려 싸우는 육체의 정욕을 제어하라"},{"id":"60-E-7","set":"60","s":"E","sn":"그리스도를 닮아감","t":"정직","ref":"레위기 19:11","x":"너희는 도적질하지 말며 속이지 말며 서로 거짓말하지 말며"},{"id":"60-E-8","set":"60","s":"E","sn":"그리스도를 닮아감","t":"정직","ref":"사도행전 24:16","x":"이것을 인하여 나도 하나님과 사람을 대하여 항상 양심에 거리낌이 없기를 힘쓰노라"},{"id":"60-E-9","set":"60","s":"E","sn":"그리스도를 닮아감","t":"믿음","ref":"히브리서 11:6","x":"믿음이 없이는 기쁘시게 못하나니 하나님께 나아가는 자는 반드시 그가 계신 것과 또한 그가 자기를 찾는 자들에게 상 주시는 이심을 믿어야 할지니라"},{"id":"60-E-10","set":"60","s":"E","sn":"그리스도를 닮아감","t":"믿음","ref":"로마서 4:20-21","x":"믿음이 없어 하나님의 약속을 의심치 않고 믿음에 견고하여져서 하나님께 영광을 돌리며 약속하신 그것을 또한 능히 이루실 줄을 확신하였으니"},{"id":"60-E-11","set":"60","s":"E","sn":"그리스도를 닮아감","t":"선행","ref":"갈라디아서 6:9-10","x":"우리가 선을 행하되 낙심하지 말지니 피곤하지 아니하면 때가 이르매 거두리라 그러므로 우리는 기회 있는 대로 모든 이에게 착한 일을 하되 더욱 믿음의 가정들에게 할지니라"},{"id":"60-E-12","set":"60","s":"E","sn":"그리스도를 닮아감","t":"선행","ref":"마태복음 5:16","x":"이같이 너희 빛을 사람 앞에 비취게 하여 저희로 너희 착한 행실을 보고 하늘에 계신 너희 아버지께 영광을 돌리게 하라"},{"id":"180-1-1","set":"180","s":"1","sn":"하나님을 알아감","t":"예수님의 신성","ref":"요한복음 1:1,14","x":"태초에 말씀이 계시니라 이 말씀이 하나님과 함께 계셨으니 이 말씀은 곧 하나님이시니라 말씀이 육신이 되어 우리 가운데 거하시매 우리가 그 영광을 보니 아버지의 독생자의 영광이요 은혜와 진리가 충만하더라"},{"id":"180-1-2","set":"180","s":"1","sn":"하나님을 알아감","t":"예수님의 신성","ref":"히브리서 1:8","x":"아들에 관하여는 하나님이여 주의 보좌가 영영하며 주의 나라의 홀은 공평한 홀이니이다"},{"id":"180-1-3","set":"180","s":"1","sn":"하나님을 알아감","t":"예수님의 인성","ref":"히브리서 4:15","x":"우리에게 있는 대제사장은 우리 연약함을 체휼하지 아니하는 자가 아니요 모든 일에 우리와 한결 같이 시험을 받은 자로되 죄는 없으시니라"},{"id":"180-1-4","set":"180","s":"1","sn":"하나님을 알아감","t":"예수님의 인성","ref":"누가복음 2:52","x":"예수는 그 지혜와 그 키가 자라가며 하나님과 사람에게 더 사랑스러워 가시더라"},{"id":"180-1-5","set":"180","s":"1","sn":"하나님을 알아감","t":"예수님의 부활","ref":"고린도전서 15:3-4","x":"내가 받은 것을 먼저 너희에게 전하였노니 이는 성경대로 그리스도께서 우리 죄를 위하여 죽으시고 장사 지낸 바 되었다가 성경대로 사흘 만에 다시 살아나사"},{"id":"180-1-6","set":"180","s":"1","sn":"하나님을 알아감","t":"예수님의 부활","ref":"고린도전서 15:20","x":"그러나 이제 그리스도께서 죽은 자 가운데서 다시 살아 잠자는 자들의 첫 열매가 되셨도다"},{"id":"180-1-7","set":"180","s":"1","sn":"하나님을 알아감","t":"예수님은 하나님을 나타내심","ref":"요한복음 1:18","x":"본래 하나님을 본 사람이 없으되 아버지 품 속에 있는 독생하신 하나님이 나타내셨느니라"},{"id":"180-1-8","set":"180","s":"1","sn":"하나님을 알아감","t":"예수님은 하나님을 나타내심","ref":"히브리서 1:3","x":"이는 하나님의 영광의 광채시요 그 본체의 형상이시라 그의 능력의 말씀으로 만물을 붙드시며 죄를 정결케 하는 일을 하시고 높은 곳에 계신 위엄의 우편에 앉으셨느니라"},{"id":"180-1-9","set":"180","s":"1","sn":"하나님을 알아감","t":"구속자이신 예수님","ref":"누가복음 19:10","x":"인자의 온 것은 잃어버린 자를 찾아 구원하려 함이니라"},{"id":"180-1-10","set":"180","s":"1","sn":"하나님을 알아감","t":"구속자이신 예수님","ref":"베드로전서 1:18-19","x":"너희가 알거니와 너희 조상의 유전한 망령된 행실에서 구속된 것은 은이나 금 같이 없어질 것으로 한 것이 아니요 오직 흠 없고 점 없는 어린 양 같은 그리스도의 보배로운 피로 한 것이니라"},{"id":"180-1-11","set":"180","s":"1","sn":"하나님을 알아감","t":"예수님의 재림","ref":"데살로니가전서 4:16-17","x":"주께서 호령과 천사장의 소리와 하나님의 나팔로 친히 하늘로 좇아 강림하시리니 그리스도 안에서 죽은 자들이 먼저 일어나고 그 후에 우리 살아 남은 자도 저희와 함께 구름 속으로 끌어올려 공중에서 주를 영접하게 하시리니 그리하여 우리가 항상 주와 함께 있으리라"},{"id":"180-1-12","set":"180","s":"1","sn":"하나님을 알아감","t":"예수님의 재림","ref":"요한일서 3:2-3","x":"사랑하는 자들아 우리가 지금은 하나님의 자녀라 장래에 어떻게 될 것은 아직 나타나지 아니하였으나 그가 나타내심이 되면 우리가 그와 같을 줄을 아는 것은 그의 계신 그대로 볼 것을 인함이니 주를 향하여 이 소망을 가진 자마다 그의 깨끗하심과 같이 자기를 깨끗하게 하느니라"},{"id":"180-1-13","set":"180","s":"1","sn":"하나님을 알아감","t":"증거하시는 성령","ref":"요한복음 16:13-14","x":"그러하나 진리의 성령이 오시면 그가 너희를 모든 진리 가운데로 인도하시리니 그가 자의로 말하지 않고 오직 듣는 것을 말하시며 장래 일을 너희에게 알리시리라 그가 내 영광을 나타내리니 내 것을 가지고 너희에게 알리겠음이니라"},{"id":"180-1-14","set":"180","s":"1","sn":"하나님을 알아감","t":"증거하시는 성령","ref":"고린도전서 12:3","x":"그러므로 내가 너희에게 알게 하노니 하나님의 영으로 말하는 자는 누구든지 예수를 저주할 자라 하지 않고 또 성령으로 아니하고는 누구든지 예수를 주시라 할 수 없느니라"},{"id":"180-1-15","set":"180","s":"1","sn":"하나님을 알아감","t":"내주하시는 성령","ref":"로마서 8:9","x":"만일 너희 속에 하나님의 영이 거하시면 너희가 육신에 있지 아니하고 영에 있나니 누구든지 그리스도의 영이 없으면 그리스도의 사람이 아니라"},{"id":"180-1-16","set":"180","s":"1","sn":"하나님을 알아감","t":"내주하시는 성령","ref":"갈라디아서 4:6","x":"너희가 아들인 고로 하나님이 그 아들의 영을 우리 마음 가운데 보내사 아바 아버지라 부르게 하셨느니라"},{"id":"180-1-17","set":"180","s":"1","sn":"하나님을 알아감","t":"통치하시는 성령","ref":"에베소서 5:18","x":"술 취하지 말라 이는 방탕한 것이니 오직 성령의 충만을 받으라"},{"id":"180-1-18","set":"180","s":"1","sn":"하나님을 알아감","t":"통치하시는 성령","ref":"갈라디아서 5:16","x":"내가 이르노니 너희는 성령을 좇아 행하라 그리하면 육체의 욕심을 이루지 아니하리라"},{"id":"180-1-19","set":"180","s":"1","sn":"하나님을 알아감","t":"계시하시는 성령","ref":"고린도전서 2:9-10","x":"기록된 바 하나님이 자기를 사랑하는 자들을 위하여 예비하신 모든 것은 눈으로 보지 못하고 귀로도 듣지 못하고 사람의 마음으로도 생각지 못하였다 함과 같으니라 오직 하나님이 성령으로 이것을 우리에게 보이셨으니 성령은 모든 것 곧 하나님의 깊은 것이라도 통달하시느니라"},{"id":"180-1-20","set":"180","s":"1","sn":"하나님을 알아감","t":"계시하시는 성령","ref":"요한복음 14:26","x":"보혜사 곧 아버지께서 내 이름으로 보내실 성령 그가 너희에게 모든 것을 가르치시고 내가 너희에게 말한 모든 것을 생각나게 하시리라"},{"id":"180-1-21","set":"180","s":"1","sn":"하나님을 알아감","t":"능력을 주시는 성령","ref":"고린도전서 2:4-5","x":"내 말과 내 전도함이 지혜의 권하는 말로 하지 아니하고 다만 성령의 나타남과 능력으로 하여 너희 믿음이 사람의 지혜에 있지 아니하고 다만 하나님의 능력에 있게 하려 하였노라"},{"id":"180-1-22","set":"180","s":"1","sn":"하나님을 알아감","t":"능력을 주시는 성령","ref":"데살로니가전서 1:5","x":"이는 우리 복음이 말로만 너희에게 이른 것이 아니라 오직 능력과 성령과 큰 확신으로 된 것이니 우리가 너희 가운데서 너희를 위하여 어떠한 사람이 된 것은 너희 아는 바와 같으니라"},{"id":"180-1-23","set":"180","s":"1","sn":"하나님을 알아감","t":"은사를 주시는 성령","ref":"고린도전서 12:11","x":"이 모든 일은 같은 한 성령이 행하사 그 뜻대로 각 사람에게 나눠 주시느니라"},{"id":"180-1-24","set":"180","s":"1","sn":"하나님을 알아감","t":"은사를 주시는 성령","ref":"고린도전서 12:4-6","x":"은사는 여러 가지나 성령은 같고 직임은 여러 가지나 주는 같으며 또 역사는 여러 가지나 모든 것을 모든 사람 가운데서 역사하시는 하나님은 같으니"},{"id":"180-1-25","set":"180","s":"1","sn":"하나님을 알아감","t":"하나님의 능력","ref":"예레미야 32:17","x":"슬프도소이다 주 여호와여 주께서 큰 능과 드신 팔로 천지를 지으셨사오니 주에게는 능치 못한 일이 없으시니이다"},{"id":"180-1-26","set":"180","s":"1","sn":"하나님을 알아감","t":"하나님의 지혜","ref":"로마서 11:33","x":"깊도다 하나님의 지혜와 지식의 부요함이여 그의 판단은 측량치 못할 것이며 그의 길은 찾지 못할 것이로다"},{"id":"180-1-27","set":"180","s":"1","sn":"하나님을 알아감","t":"하나님의 임재","ref":"예레미야 23:24","x":"나 여호와가 말하노라 사람이 내게 보이지 아니하려고 누가 자기를 은밀한 곳에 숨길 수 있겠느냐 나 여호와가 말하노라 나는 천지에 충만하지 아니하냐"},{"id":"180-1-28","set":"180","s":"1","sn":"하나님을 알아감","t":"하나님의 은혜","ref":"고린도후서 9:8","x":"하나님이 능히 모든 은혜를 너희에게 넘치게 하시나니 이는 너희로 모든 일에 항상 모든 것이 넉넉하여 모든 착한 일을 넘치게 하게 하려 하심이라"},{"id":"180-1-29","set":"180","s":"1","sn":"하나님을 알아감","t":"하나님의 영광","ref":"역대상 29:11-13","x":"여호와여 광대하심과 권능과 영광과 이김과 위엄이 다 주께 속하였사오니 천지에 있는 것이 다 주의 것이로소이다 여호와여 주권도 주께 속하였사오니 주는 높으사 만유의 머리심이니이다 부와 귀가 주께로 말미암고 또 주는 만유의 주재가 되사 손에 권세와 능력이 있사오니 모든 자를 크게 하심과 강하게 하심이 주의 손에 있나이다 우리 하나님이여 이제 우리가 주께 감사하오며 주의 영화로운 이름을 찬양하나이다"},{"id":"180-1-30","set":"180","s":"1","sn":"하나님을 알아감","t":"하나님의 성실","ref":"데살로니가후서 3:3","x":"주는 미쁘사 너희를 굳게 하시고 악한 자에게서 지키시리라"},{"id":"180-1-31","set":"180","s":"1","sn":"하나님을 알아감","t":"하나님은 영이심","ref":"요한복음 4:24","x":"하나님은 영이시니 예배하는 자가 신령과 진정으로 예배할지니라"},{"id":"180-1-32","set":"180","s":"1","sn":"하나님을 알아감","t":"하나님의 거룩하심","ref":"베드로전서 1:15-16","x":"오직 너희를 부르신 거룩한 자처럼 너희도 모든 행실에 거룩한 자가 되라 기록하였으되 내가 거룩하니 너희도 거룩할지어다 하셨느니라"},{"id":"180-1-33","set":"180","s":"1","sn":"하나님을 알아감","t":"하나님의 광대하심","ref":"시편 145:3","x":"여호와는 광대하시니 크게 찬양할 것이라 그의 광대하심을 측량치 못하리로다"},{"id":"180-1-34","set":"180","s":"1","sn":"하나님을 알아감","t":"하나님의 사랑","ref":"요한일서 4:10","x":"사랑은 여기 있으니 우리가 하나님을 사랑한 것이 아니요 오직 하나님이 우리를 사랑하사 우리 죄를 위하여 화목제로 그 아들을 보내셨음이니라"},{"id":"180-1-35","set":"180","s":"1","sn":"하나님을 알아감","t":"하나님의 긍휼","ref":"시편 86:15","x":"그러나 주여 주는 긍휼히 여기시며 은혜를 베푸시며 노하기를 더디 하시며 인자와 진실이 풍성하신 하나님이시오니"},{"id":"180-1-36","set":"180","s":"1","sn":"하나님을 알아감","t":"하나님의 절대주권","ref":"로마서 8:28","x":"우리가 알거니와 하나님을 사랑하는 자 곧 그 뜻대로 부르심을 입은 자들에게는 모든 것이 합력하여 선을 이루느니라"},{"id":"180-2-1","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"진실을 말함","ref":"에베소서 4:15","x":"오직 사랑 안에서 참된 것을 하여 범사에 그에게까지 자랄지라 그는 머리니 곧 그리스도라"},{"id":"180-2-2","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"진실을 말함","ref":"골로새서 3:9","x":"너희가 서로 거짓말을 말라 옛 사람과 그 행위를 벗어버리고"},{"id":"180-2-3","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"험담을 피함","ref":"잠언 17:9","x":"허물을 덮어 주는 자는 사랑을 구하는 자요 그것을 거듭 말하는 자는 친한 벗을 이간하는 자니라"},{"id":"180-2-4","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"험담을 피함","ref":"잠언 11:13","x":"두루 다니며 한담하는 자는 남의 비밀을 누설하나 마음이 신실한 자는 그런 것을 숨기느니라"},{"id":"180-2-5","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"은혜스럽게 말함","ref":"골로새서 4:6","x":"너희 말을 항상 은혜 가운데서 소금으로 고루게 함 같이 하라 그리하면 각 사람에게 마땅히 대답할 것을 알리라"},{"id":"180-2-6","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"은혜스럽게 말함","ref":"잠언 15:1","x":"유순한 대답은 분노를 쉬게 하여도 과격한 말은 노를 격동하느니라"},{"id":"180-2-7","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"죄를 시인함","ref":"야고보서 5:16","x":"이러므로 너희 죄를 서로 고하며 병 낫기를 위하여 서로 기도하라 의인의 간구는 역사하는 힘이 많으니라"},{"id":"180-2-8","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"죄를 시인함","ref":"마태복음 5:23-24","x":"그러므로 예물을 제단에 드리다가 거기서 네 형제에게 원망들을 만한 일이 있는 줄 생각나거든 예물을 제단 앞에 두고 먼저 가서 형제와 화목하고 그 후에 와서 예물을 드리라"},{"id":"180-2-9","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"경청함","ref":"야고보서 1:19","x":"내 사랑하는 형제들아 너희가 알거니와 사람마다 듣기는 속히 하고 말하기는 더디 하며 성내기도 더디하라"},{"id":"180-2-10","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"경청함","ref":"잠언 18:13","x":"사연을 듣기 전에 대답하는 자는 미련하여 욕을 당하느니라"},{"id":"180-2-11","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"책망을 받아들임","ref":"잠언 9:8-9","x":"거만한 자를 책망하지 말라 그가 너를 미워할까 두려우니라 지혜있는 자를 책망하라 그가 너를 사랑하리라 지혜 있는 자에게 교훈을 더하라 그가 더욱 지혜로워질 것이요 의로운 사람을 가르치라 그의 학식이 더하리라"},{"id":"180-2-12","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"책망을 받아들임","ref":"마태복음 18:15","x":"네 형제가 죄를 범하거든 가서 너와 그 사람과만 상대하여 권고하라 만일 들으면 네가 네 형제를 얻은 것이요"},{"id":"180-2-13","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"다른 사람을 용서함","ref":"에베소서 4:32","x":"서로 인자하게 하며 불쌍히 여기며 서로 용서하기를 하나님이 그리스도 안에서 너희를 용서하심과 같이 하라"},{"id":"180-2-14","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"다른 사람을 용서함","ref":"골로새서 3:13","x":"누가 뉘게 혐의가 있거든 서로 용납하여 피차 용서하되 주께서 너희를 용서하신 것과 같이 너희도 그리하고"},{"id":"180-2-15","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"오래 참음","ref":"에베소서 4:2","x":"모든 겸손과 온유로 하고 오래 참음으로 사랑 가운데서 서로 용납하고"},{"id":"180-2-16","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"오래 참음","ref":"디모데후서 2:24-25","x":"마땅히 주의 종은 다투지 아니하고 모든 사람을 대하여 온유하며 가르치기를 잘하며 참으며 거역하는 자를 온유함으로 징계할지니 혹 하나님이 저희에게 회개함을 주사 진리를 알게 하실까 하며"},{"id":"180-2-17","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"분노를 다스림","ref":"에베소서 4:26","x":"분을 내어도 죄를 짓지 말며 해가 지도록 분을 품지 말고"},{"id":"180-2-18","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"분노를 다스림","ref":"골로새서 3:8","x":"이제는 너희가 이 모든 것을 벗어버리라 곧 분과 악의와 훼방과 너희 입의 부끄러운 말이라"},{"id":"180-2-19","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"악의를 버림","ref":"히브리서 12:15","x":"너희는 돌아보아 하나님 은혜에 이르지 못하는 자가 있는가 두려워하고 또 쓴 뿌리가 나서 괴롭게 하고 많은 사람이 이로 말미암아 더러움을 입을까 두려워하고"},{"id":"180-2-20","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"악의를 버림","ref":"에베소서 4:31","x":"너희는 모든 악독과 노함과 분냄과 떠드는 것과 훼방하는 것을 모든 악의와 함께 버리고"},{"id":"180-2-21","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"억울한 일을 참음","ref":"베드로전서 2:20-21","x":"죄가 있어 매를 맞고 참으면 무슨 칭찬이 있으리요 오직 선을 행함으로 고난을 받고 참으면 이는 하나님 앞에 아름다우니라 이를 위하여 너희가 부르심을 입었으니 그리스도도 너희를 위하여 고난을 받으사 너희에게 본을 끼쳐 그 자취를 따라오게 하려 하셨느니라"},{"id":"180-2-22","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"억울한 일을 참음","ref":"로마서 12:19","x":"내 사랑하는 자들아 너희가 친히 원수를 갚지 말고 진노하심에 맡기라 기록되었으되 원수 갚는 것이 내게 있으니 내가 갚으리라고 주께서 말씀하시니라"},{"id":"180-2-23","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"시기심을 버림","ref":"잠언 27:4","x":"분은 잔인하고 노는 창수 같거니와 투기 앞에야 누가 서리요"},{"id":"180-2-24","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"시기심을 버림","ref":"야고보서 3:16","x":"시기와 다툼이 있는 곳에는 요란과 모든 악한 일이 있음이니라"},{"id":"180-2-25","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"화목한 생활","ref":"로마서 15:5-6","x":"이제 인내와 안위의 하나님이 너희로 그리스도 예수를 본받아 서로 뜻이 같게 하여 주사 한 마음과 한 입으로 하나님 곧 우리 주 예수 그리스도의 아버지께 영광을 돌리게 하려 하노라"},{"id":"180-2-26","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"화목한 생활","ref":"고린도전서 1:10","x":"형제들아 내가 우리 주 예수 그리스도의 이름으로 너희를 권하노니 다 같은 말을 하고 너희 가운데 분쟁이 없이 같은 마음과 같은 뜻으로 온전히 합하라"},{"id":"180-2-27","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"다른 사람을 섬김","ref":"마태복음 20:26-27","x":"너희 중에는 그렇지 아니하니 너희 중에 누구든지 크고자 하는 자는 너희를 섬기는 자가 되고 너희 중에 누구든지 으뜸이 되고자 하는 자는 너희 종이 되어야 하리라"},{"id":"180-2-28","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"다른 사람을 섬김","ref":"갈라디아서 5:13","x":"형제들아 너희가 자유를 위하여 부르심을 입었으나 그러나 그 자유로 육체의 기회를 삼지 말고 오직 사랑으로 서로 종 노릇 하라"},{"id":"180-2-29","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"남을 먼저 생각함","ref":"로마서 15:2","x":"우리 각 사람이 이웃을 기쁘게 하되 선을 이루고 덕을 세우도록 할지니라"},{"id":"180-2-30","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"남을 먼저 생각함","ref":"빌립보서 2:3-4","x":"아무 일에든지 다툼이나 허영으로 하지 말고 오직 겸손한 마음으로 각각 자기보다 남을 낫게 여기고 각각 자기 일을 돌아볼 뿐더러 또한 각각 다른 사람들의 일을 돌아보아 나의 기쁨을 충만케 하라"},{"id":"180-2-31","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"서로 격려함","ref":"데살로니가전서 5:11","x":"그러므로 피차 권면하고 피차 덕을 세우기를 너희가 하는 것 같이 하라"},{"id":"180-2-32","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"서로 격려함","ref":"전도서 4:9-10","x":"두 사람이 한 사람보다 나음은 저희가 수고함으로 좋은 상을 얻을 것임이라 혹시 저희가 넘어지면 하나가 그 동무를 붙들어 일으키려니와 홀로 있어 넘어지고 붙들어 일으킬 자가 없는 자에게는 화가 있으리라"},{"id":"180-2-33","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"불쌍히 여김","ref":"마태복음 9:36","x":"무리를 보시고 민망히 여기시니 이는 저희가 목자 없는 양과 같이 고생하며 유리함이라"},{"id":"180-2-34","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"불쌍히 여김","ref":"로마서 12:15","x":"즐거워하는 자들로 함께 즐거워하고 우는 자들로 함께 울라"},{"id":"180-2-35","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"온유하게 대함","ref":"야고보서 3:17","x":"오직 위로부터 난 지혜는 첫째 성결하고 다음에 화평하고 관용하고 양순하며 긍휼과 선한 열매가 가득하고 편벽과 거짓이 없나니"},{"id":"180-2-36","set":"180","s":"2","sn":"사랑 안에서 자라감","t":"온유하게 대함","ref":"갈라디아서 6:1","x":"형제들아 사람이 만일 무슨 범죄한 일이 드러나거든 신령한 너희는 온유한 심령으로 그러한 자를 바로 잡고 네 자신을 돌아보아 너도 시험을 받을까 두려워하라"},{"id":"180-3-1","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"약속의 중요성","ref":"베드로후서 1:3-4","x":"그의 신기한 능력으로 생명과 경건에 속한 모든 것을 우리에게 주셨으니 이는 자기의 영광과 덕으로써 우리를 부르신 자를 앎으로 말미암음이라 이로써 그 보배롭고 지극히 큰 약속을 우리에게 주사 이 약속으로 말미암아 너희로 정욕을 인하여 세상에서 썩어질 것을 피하여 신의 성품에 참예하는 자가 되게 하려 하셨으니"},{"id":"180-3-2","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"약속의 중요성","ref":"고린도후서 1:20","x":"하나님의 약속은 얼마든지 그리스도 안에서 예가 되니 그런즉 그로 말미암아 우리가 아멘 하여 하나님께 영광을 돌리게 되느니라"},{"id":"180-3-3","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"선교를 위한 약속들","ref":"고린도후서 1:3-4","x":"찬송하리로다 그는 우리 주 예수 그리스도의 하나님이시요 자비의 아버지시요 모든 위로의 하나님이시며 우리의 모든 환난 중에서 우리를 위로하사 우리로 하여금 하나님께 받는 위로로써 모든 환난 중에 있는 자들을 능히 위로하게 하시는 이시로다"},{"id":"180-3-4","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"선교를 위한 약속들","ref":"고린도전서 3:7-8","x":"그런즉 심는 이나 물 주는 이는 아무 것도 아니로되 오직 자라나게 하시는 하나님뿐이니라 심는 이와 물 주는 이가 일반이나 각각 자기의 일하는 대로 자기의 상을 받으리라"},{"id":"180-3-5","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"열매 맺는 삶을 위한 약속들","ref":"시편 1:2-3","x":"오직 여호와의 율법을 즐거워하여 그 율법을 주야로 묵상하는 자로다 저는 시냇가에 심은 나무가 시절을 좇아 과실을 맺으며 그 잎사귀가 마르지 아니함 같으니 그 행사가 다 형통하리로다"},{"id":"180-3-6","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"열매 맺는 삶을 위한 약속들","ref":"베드로후서 1:8","x":"이런 것이 너희에게 있어 흡족한즉 너희로 우리 주 예수 그리스도를 알기에 게으르지 않고 열매 없는 자가 되지 않게 하려니와"},{"id":"180-3-7","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"고난 중 도우심을 위한 약속들","ref":"베드로전서 5:10","x":"모든 은혜의 하나님 곧 그리스도 안에서 너희를 부르사 자기의 영원한 영광에 들어가게 하신 이가 잠간 고난을 받은 너희를 친히 온전케 하시며 굳게 하시며 강하게 하시며 터를 견고케 하시리라"},{"id":"180-3-8","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"고난 중 도우심을 위한 약속들","ref":"고린도후서 12:9","x":"내게 이르시기를 내 은혜가 네게 족하도다 이는 내 능력이 약한 데서 온전하여짐이라 하신지라 이러므로 도리어 크게 기뻐함으로 나의 여러 약한 것들에 대하여 자랑하리니 이는 그리스도의 능력으로 내게 머물게 하려 함이라"},{"id":"180-3-9","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"공급을 위한 약속들","ref":"에베소서 1:3","x":"찬송하리로다 하나님 곧 우리 주 예수 그리스도의 아버지께서 그리스도 안에서 하늘에 속한 모든 신령한 복으로 우리에게 복 주시되"},{"id":"180-3-10","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"공급을 위한 약속들","ref":"시편 37:4-5","x":"또 여호와를 기뻐하라 저가 네 마음의 소원을 이루어 주시리로다 너의 길을 여호와께 맡기라 저를 의지하면 저가 이루시고"},{"id":"180-3-11","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"용서에 대한 약속들","ref":"요한일서 2:1-2","x":"나의 자녀들아 내가 이것을 너희에게 씀은 너희로 죄를 범치 않게 하려 함이라 만일 누가 죄를 범하면 아버지 앞에서 우리에게 대언자가 있으니 곧 의로우신 예수 그리스도시라 저는 우리 죄를 위한 화목 제물이니 우리만 위할 뿐 아니요 온 세상의 죄를 위하심이라"},{"id":"180-3-12","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"용서에 대한 약속들","ref":"시편 103:12","x":"동이 서에서 먼 것 같이 우리 죄과를 우리에게서 멀리 옮기셨으며"},{"id":"180-3-13","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"능력","ref":"히브리서 4:12","x":"하나님의 말씀은 살았고 운동력이 있어 좌우에 날선 어떤 검보다도 예리하여 혼과 영과 및 관절과 골수를 찔러 쪼개기까지 하며 또 마음의 생각과 뜻을 감찰하나니"},{"id":"180-3-14","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"능력","ref":"이사야 55:10-11","x":"비와 눈이 하늘에서 내려서는 다시 그리로 가지 않고 토지를 적시어서 싹이 나게 하며 열매가 맺게 하여 파종하는 자에게 종자를 주며 먹는 자에게 양식을 줌과 같이 내 입에서 나가는 말도 헛되이 내게로 돌아오지 아니하고 나의 뜻을 이루며 나의 명하여 보낸 일에 형통하리라"},{"id":"180-3-15","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"영감","ref":"베드로후서 1:20-21","x":"먼저 알 것은 경의 모든 예언은 사사로이 풀 것이 아니니 예언은 언제든지 사람의 뜻으로 낸 것이 아니요 오직 성령의 감동하심을 입은 사람들이 하나님께 받아 말한 것임이니라"},{"id":"180-3-16","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"영감","ref":"데살로니가전서 2:13","x":"이러므로 우리가 하나님께 쉬지 않고 감사함은 너희가 우리에게 들은 바 하나님의 말씀을 받을 때에 사람의 말로 아니하고 하나님의 말씀으로 받음이니 진실로 그러하다 이 말씀이 또한 너희 믿는 자 속에서 역사하느니라"},{"id":"180-3-17","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"영양","ref":"예레미야 15:16","x":"만군의 하나님 여호와시여 나는 주의 이름으로 일컬음을 받는 자라 내가 주의 말씀을 얻어 먹었사오니 주의 말씀은 내게 기쁨과 내 마음의 즐거움이오나"},{"id":"180-3-18","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"영양","ref":"욥기 23:12","x":"내가 그의 입술의 명령을 어기지 아니하고 일정한 음식보다 그 입의 말씀을 귀히 여겼구나"},{"id":"180-3-19","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"알아야 함","ref":"사도행전 17:11","x":"베뢰아 사람은 데살로니가에 있는 사람보다 더 신사적이어서 간절한 마음으로 말씀을 받고 이것이 그러한가 하여 날마다 성경을 상고하므로"},{"id":"180-3-20","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"알아야 함","ref":"요한복음 5:39-40","x":"너희가 성경에서 영생을 얻는 줄 생각하고 성경을 상고하거니와 이 성경이 곧 내게 대하여 증거하는 것이로다 그러나 너희가 영생을 얻기 위하여 내게 오기를 원하지 아니하는도다"},{"id":"180-3-21","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"순종해야 함","ref":"요한복음 8:31-32","x":"그러므로 예수께서 자기를 믿은 유대인들에게 이르시되 너희가 내 말에 거하면 참 내 제자가 되고 진리를 알지니 진리가 너희를 자유케 하리라"},{"id":"180-3-22","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"순종해야 함","ref":"마태복음 4:4","x":"예수께서 대답하여 가라사대 기록되었으되 사람이 떡으로만 살 것이 아니요 하나님의 입으로 나오는 모든 말씀으로 살 것이라 하였느니라 하시니"},{"id":"180-3-23","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"확실성","ref":"마태복음 24:35","x":"천지는 없어지겠으나 내 말은 없어지지 아니하리라"},{"id":"180-3-24","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"확실성","ref":"요한복음 17:17","x":"저희를 진리로 거룩하게 하옵소서 아버지의 말씀은 진리니이다"},{"id":"180-3-25","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"믿음의 시련","ref":"베드로전서 1:6-7","x":"그러므로 너희가 이제 여러 가지 시험을 인하여 잠간 근심하게 되지 않을 수 없었으나 오히려 크게 기뻐하도다 너희 믿음의 시련이 불로 연단하여도 없어질 금보다 더 귀하여 예수 그리스도의 나타나실 때에 칭찬과 영광과 존귀를 얻게 하려 함이라"},{"id":"180-3-26","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"믿음의 시련","ref":"야고보서 1:2-4","x":"내 형제들아 너희가 여러 가지 시험을 만나거든 온전히 기쁘게 여기라 이는 너희 믿음의 시련이 인내를 만들어 내는 줄 너희가 앎이라 인내를 온전히 이루라 이는 너희로 온전하고 구비하여 조금도 부족함이 없게 하려 함이라"},{"id":"180-3-27","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"불신의 결과","ref":"히브리서 4:2","x":"저희와 같이 우리도 복음 전함을 받은 자이나 그러나 그 들은 바 말씀이 저희에게 유익되지 못한 것은 듣는 자가 믿음을 화합지 아니함이라"},{"id":"180-3-28","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"불신의 결과","ref":"히브리서 10:38","x":"오직 나의 의인은 믿음으로 말미암아 살리라 또한 뒤로 물러가면 내 마음이 저를 기뻐하지 아니하리라 하셨느니라"},{"id":"180-3-29","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"믿음의 투쟁","ref":"에베소서 6:16","x":"모든 것 위에 믿음의 방패를 가지고 이로써 능히 악한 자의 모든 화전을 소멸하고"},{"id":"180-3-30","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"믿음의 투쟁","ref":"디모데전서 6:11-12","x":"오직 너 하나님의 사람아 이것들을 피하고 의와 경건과 믿음과 사랑과 인내와 온유를 좇으며 믿음의 선한 싸움을 싸우라 영생을 취하라 이를 위하여 네가 부르심을 입었고 많은 증인 앞에서 선한 증거를 증거하였도다"},{"id":"180-3-31","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"믿음의 근원","ref":"히브리서 11:1","x":"믿음은 바라는 것들의 실상이요 보지 못하는 것들의 증거니"},{"id":"180-3-32","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"믿음의 근원","ref":"로마서 10:17","x":"그러므로 믿음은 들음에서 나며 들음은 그리스도의 말씀으로 말미암았느니라"},{"id":"180-3-33","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"행하는 믿음","ref":"히브리서 6:12","x":"게으르지 아니하고 믿음과 오래 참음으로 말미암아 약속들을 기업으로 받는 자들을 본받는 자 되게 하려는 것이니라"},{"id":"180-3-34","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"행하는 믿음","ref":"야고보서 2:17","x":"이와 같이 행함이 없는 믿음은 그 자체가 죽은 것이라"},{"id":"180-3-35","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"믿음으로 의롭게 됨","ref":"갈라디아서 2:16","x":"사람이 의롭게 되는 것은 율법의 행위에서 난 것이 아니요 오직 예수 그리스도를 믿음으로 말미암는 줄 아는 고로 우리도 그리스도 예수를 믿나니 이는 우리가 율법의 행위에서 아니고 그리스도를 믿음으로써 의롭다 함을 얻으려 함이라 율법의 행위로서는 의롭다 함을 얻을 육체가 없느니라"},{"id":"180-3-36","set":"180","s":"3","sn":"믿음 안에서 자라감","t":"믿음으로 의롭게 됨","ref":"로마서 5:1","x":"그러므로 우리가 믿음으로 의롭다 하심을 얻었은즉 우리 주 예수 그리스도로 말미암아 하나님으로 더불어 화평을 누리자"},{"id":"180-4-1","set":"180","s":"4","sn":"승리 안에서 행함","t":"그리스도 안에 있는 승리","ref":"고린도전서 15:57","x":"우리 주 예수 그리스도로 말미암아 우리에게 이김을 주시는 하나님께 감사하노니"},{"id":"180-4-2","set":"180","s":"4","sn":"승리 안에서 행함","t":"그리스도 안에 있는 승리","ref":"고린도후서 2:14","x":"항상 우리를 그리스도 안에서 이기게 하시고 우리로 말미암아 각처에서 그리스도를 아는 냄새를 나타내시는 하나님께 감사하노라"},{"id":"180-4-3","set":"180","s":"4","sn":"승리 안에서 행함","t":"승리의 무기","ref":"고린도후서 10:4-5","x":"우리의 싸우는 병기는 육체에 속한 것이 아니요 오직 하나님 앞에서 견고한 진을 파하는 강력이라 모든 이론을 파하며 하나님 아는 것을 대적하여 높아진 것을 다 파하고 모든 생각을 사로잡아 그리스도에게 복종케 하니"},{"id":"180-4-4","set":"180","s":"4","sn":"승리 안에서 행함","t":"승리의 무기","ref":"에베소서 6:10-11","x":"종말로 너희가 주 안에서와 그 힘의 능력으로 강건하여지고 마귀의 궤계를 능히 대적하기 위하여 하나님의 전신 갑주를 입으라"},{"id":"180-4-5","set":"180","s":"4","sn":"승리 안에서 행함","t":"마귀를 이김","ref":"요한계시록 12:11","x":"또 여러 형제가 어린 양의 피와 자기의 증거하는 말을 인하여 저를 이기었으니 그들은 죽기까지 자기 생명을 아끼지 아니하였도다"},{"id":"180-4-6","set":"180","s":"4","sn":"승리 안에서 행함","t":"마귀를 이김","ref":"야고보서 4:7-8","x":"그런즉 너희는 하나님께 순복할지어다 마귀를 대적하라 그리하면 너희를 피하리라 하나님을 가까이 하라 그리하면 너희를 가까이 하시리라 죄인들아 손을 깨끗이 하라 두 마음을 품은 자들아 마음을 성결케 하라"},{"id":"180-4-7","set":"180","s":"4","sn":"승리 안에서 행함","t":"육신을 이김","ref":"로마서 8:5-6","x":"육신을 좇는 자는 육신의 일을, 영을 좇는 자는 영의 일을 생각하나니 육신의 생각은 사망이요 영의 생각은 생명과 평안이니라"},{"id":"180-4-8","set":"180","s":"4","sn":"승리 안에서 행함","t":"육신을 이김","ref":"로마서 13:14","x":"오직 주 예수 그리스도로 옷 입고 정욕을 위하여 육신의 일을 도모하지 말라"},{"id":"180-4-9","set":"180","s":"4","sn":"승리 안에서 행함","t":"세상을 이김","ref":"요한일서 4:4","x":"자녀들아 너희는 하나님께 속하였고 또 저희를 이기었나니 이는 너희 안에 계신 이가 세상에 있는 이보다 크심이라"},{"id":"180-4-10","set":"180","s":"4","sn":"승리 안에서 행함","t":"세상을 이김","ref":"요한일서 5:4-5","x":"대저 하나님께로서 난 자마다 세상을 이기느니라 세상을 이긴 이김은 이것이니 우리의 믿음이니라 예수께서 하나님의 아들이심을 믿는 자가 아니면 세상을 이기는 자가 누구뇨"},{"id":"180-4-11","set":"180","s":"4","sn":"승리 안에서 행함","t":"죄를 이김","ref":"시편 37:31","x":"그 마음에는 하나님의 법이 있으니 그 걸음에 실족함이 없으리로다"},{"id":"180-4-12","set":"180","s":"4","sn":"승리 안에서 행함","t":"죄를 이김","ref":"로마서 6:12-13","x":"그러므로 너희는 죄로 너희 죽을 몸에 왕 노릇 하지 못하게 하여 몸의 사욕을 순종치 말고 또한 너희 지체를 불의의 병기로 죄에게 드리지 말고 오직 너희 자신을 죽은 자 가운데서 다시 산 자 같이 하나님께 드리며 너의 지체를 의의 병기로 하나님께 드리라"},{"id":"180-4-13","set":"180","s":"4","sn":"승리 안에서 행함","t":"생각","ref":"빌립보서 4:8","x":"종말로 형제들아 무엇에든지 참되며 무엇에든지 경건하며 무엇에든지 옳으며 무엇에든지 정결하며 무엇에든지 사랑할 만하며 무엇에든지 칭찬할 만하며 무슨 덕이 있든지 무슨 기림이 있든지 이것들을 생각하라"},{"id":"180-4-14","set":"180","s":"4","sn":"승리 안에서 행함","t":"생각","ref":"디도서 1:15","x":"깨끗한 자들에게는 모든 것이 깨끗하나 더럽고 믿지 아니하는 자들에게는 아무 것도 깨끗한 것이 없고 오직 저희 마음과 양심이 더러운지라"},{"id":"180-4-15","set":"180","s":"4","sn":"승리 안에서 행함","t":"마음","ref":"누가복음 6:45","x":"선한 사람은 마음의 쌓은 선에서 선을 내고 악한 자는 그 쌓은 악에서 악을 내나니 이는 마음에 가득한 것을 입으로 말함이니라"},{"id":"180-4-16","set":"180","s":"4","sn":"승리 안에서 행함","t":"마음","ref":"잠언 4:23","x":"무릇 지킬만한 것보다 더욱 네 마음을 지키라 생명의 근원이 이에서 남이니라"},{"id":"180-4-17","set":"180","s":"4","sn":"승리 안에서 행함","t":"눈","ref":"마태복음 6:22","x":"눈은 몸의 등불이니 그러므로 네 눈이 성하면 온 몸이 밝을 것이요"},{"id":"180-4-18","set":"180","s":"4","sn":"승리 안에서 행함","t":"눈","ref":"마태복음 5:28","x":"나는 너희에게 이르노니 여자를 보고 음욕을 품는 자마다 마음에 이미 간음하였느니라"},{"id":"180-4-19","set":"180","s":"4","sn":"승리 안에서 행함","t":"몸","ref":"데살로니가전서 4:3","x":"하나님의 뜻은 이것이니 너희의 거룩함이라 곧 음란을 버리고"},{"id":"180-4-20","set":"180","s":"4","sn":"승리 안에서 행함","t":"몸","ref":"고린도전서 6:13","x":"식물은 배를 위하고 배는 식물을 위하나 하나님이 이것 저것 다 폐하시리라 몸은 음란을 위하지 않고 오직 주를 위하며 주는 몸을 위하시느니라"},{"id":"180-4-21","set":"180","s":"4","sn":"승리 안에서 행함","t":"말","ref":"에베소서 4:29","x":"무릇 더러운 말은 너희 입 밖에도 내지 말고 오직 덕을 세우는 데 소용되는 대로 선한 말을 하여 듣는 자들에게 은혜를 끼치게 하라"},{"id":"180-4-22","set":"180","s":"4","sn":"승리 안에서 행함","t":"말","ref":"마태복음 12:36-37","x":"내가 너희에게 이르노니 사람이 무슨 무익한 말을 하든지 심판 날에 이에 대하여 심문을 받으리니 네 말로 의롭다함을 받고 네 말로 정죄함을 받으리라"},{"id":"180-4-23","set":"180","s":"4","sn":"승리 안에서 행함","t":"행동","ref":"데살로니가전서 5:22","x":"악은 모든 모양이라도 버리라"},{"id":"180-4-24","set":"180","s":"4","sn":"승리 안에서 행함","t":"행동","ref":"디모데전서 5:1-2","x":"늙은이를 꾸짖지 말고 권하되 아비에게 하듯 하며 젊은이를 형제에게 하듯 하고 늙은 여자를 어미에게 하듯 하며 젊은 여자를 일절 깨끗함으로 자매에게 하듯 하라"},{"id":"180-4-25","set":"180","s":"4","sn":"승리 안에서 행함","t":"구하고 행하라","ref":"마태복음 21:22","x":"너희가 기도할 때에 무엇이든지 믿고 구하는 것은 다 받으리라 하시니라"},{"id":"180-4-26","set":"180","s":"4","sn":"승리 안에서 행함","t":"구하고 행하라","ref":"마태복음 7:7-8","x":"구하라 그러면 너희에게 주실 것이요 찾으라 그러면 찾을 것이요 문을 두드리라 그러면 너희에게 열릴 것이니 구하는 이마다 얻을 것이요 찾는 이가 찾을 것이요 두드리는 이에게 열릴 것이니라"},{"id":"180-4-27","set":"180","s":"4","sn":"승리 안에서 행함","t":"은밀한 기도","ref":"마태복음 6:6","x":"너는 기도할 때에 네 골방에 들어가 문을 닫고 은밀한 중에 계신 네 아버지께 기도하라 은밀한 중에 보시는 네 아버지께서 갚으시리라"},{"id":"180-4-28","set":"180","s":"4","sn":"승리 안에서 행함","t":"은밀한 기도","ref":"마가복음 1:35","x":"새벽 오히려 미명에 예수께서 일어나 나가 한적한 곳으로 가사 거기서 기도하시더니"},{"id":"180-4-29","set":"180","s":"4","sn":"승리 안에서 행함","t":"하나님의 응답","ref":"예레미야 33:3","x":"너는 내게 부르짖으라 내가 네게 응답하겠고 네가 알지 못하는 크고 비밀한 일을 네게 보이리라"},{"id":"180-4-30","set":"180","s":"4","sn":"승리 안에서 행함","t":"하나님의 응답","ref":"에베소서 3:20","x":"우리 가운데서 역사하시는 능력대로 우리의 온갖 구하는 것이나 생각하는 것에 더 넘치도록 능히 하실 이에게"},{"id":"180-4-31","set":"180","s":"4","sn":"승리 안에서 행함","t":"그의 뜻대로 기도함","ref":"요한일서 5:14-15","x":"그를 향하여 우리의 가진 바 담대한 것이 이것이니 그의 뜻대로 무엇을 구하면 들으심이라 우리가 무엇이든지 구하는 바를 들으시는 줄을 안즉 우리가 그에게 구한 그것을 얻은 줄을 또한 아느니라"},{"id":"180-4-32","set":"180","s":"4","sn":"승리 안에서 행함","t":"그의 뜻대로 기도함","ref":"데살로니가전서 5:17-18","x":"쉬지 말고 기도하라 범사에 감사하라 이는 그리스도 예수 안에서 너희를 향하신 하나님의 뜻이니라"},{"id":"180-4-33","set":"180","s":"4","sn":"승리 안에서 행함","t":"중보의 기도","ref":"사무엘상 12:23","x":"나는 너희를 위하여 기도하기를 쉬는 죄를 여호와 앞에 결단코 범치 아니하고 선하고 의로운 도로 너희를 가르칠 것인즉"},{"id":"180-4-34","set":"180","s":"4","sn":"승리 안에서 행함","t":"중보의 기도","ref":"마태복음 9:37-38","x":"이에 제자들에게 이르시되 추수할 것은 많되 일꾼은 적으니 그러므로 추수하는 주인에게 청하여 추수할 일꾼들을 보내어 주소서 하라 하시니라"},{"id":"180-4-35","set":"180","s":"4","sn":"승리 안에서 행함","t":"찬양","ref":"히브리서 13:15","x":"이러므로 우리가 예수로 말미암아 항상 찬미의 제사를 하나님께 드리자 이는 그 이름을 증거하는 입술의 열매니라"},{"id":"180-4-36","set":"180","s":"4","sn":"승리 안에서 행함","t":"찬양","ref":"시편 146:1-2","x":"할렐루야 내 영혼아 여호와를 찬양하라 나의 생전에 여호와를 찬양하며 나의 평생에 내 하나님을 찬송하리로다"},{"id":"180-5-1","set":"180","s":"5","sn":"그리스도를 증거함","t":"모든 사람에게 전파함","ref":"골로새서 1:27-28","x":"하나님이 그들로 하여금 이 비밀의 영광이 이방인 가운데 어떻게 풍성한 것을 알게 하려 하심이라 이 비밀은 너희 안에 계신 그리스도시니 곧 영광의 소망이니라 우리가 그를 전파하여 각 사람을 권하고 모든 지혜로 각 사람을 가르침은 각 사람을 그리스도 안에서 완전한 자로 세우려 함이니"},{"id":"180-5-2","set":"180","s":"5","sn":"그리스도를 증거함","t":"하나님의 사신이 됨","ref":"고린도후서 5:19-20","x":"이는 하나님께서 그리스도 안에 계시사 세상을 자기와 화목하게 하시며 저희의 죄를 저희에게 돌리지 아니하시고 화목하게 하는 말씀을 우리에게 부탁하셨느니라 이러므로 우리가 그리스도를 대신하여 사신이 되어 하나님이 우리로 너희를 권면하시는 것 같이 그리스도를 대신하여 간구하노니 너희는 하나님과 화목하라"},{"id":"180-5-3","set":"180","s":"5","sn":"그리스도를 증거함","t":"하나님을 기쁘시게 함","ref":"데살로니가전서 2:4","x":"오직 하나님의 옳게 여기심을 입어 복음 전할 부탁을 받았으니 우리가 이와 같이 말함은 사람을 기쁘게 하려 함이 아니요 오직 우리 마음을 감찰하시는 하나님을 기쁘시게 하려 함이라"},{"id":"180-5-4","set":"180","s":"5","sn":"그리스도를 증거함","t":"모든 사람을 섬김","ref":"고린도전서 9:19","x":"내가 모든 사람에게 자유하였으나 스스로 모든 사람에게 종이 된 것은 더 많은 사람을 얻고자 함이라"},{"id":"180-5-5","set":"180","s":"5","sn":"그리스도를 증거함","t":"시기를 분별함","ref":"요한복음 4:35","x":"너희가 넉 달이 지나야 추수할 때가 이르겠다 하지 아니하느냐 내가 너희에게 이르노니 눈을 들어 밭을 보라 희어져 추수하게 되었도다"},{"id":"180-5-6","set":"180","s":"5","sn":"그리스도를 증거함","t":"생명을 나눔","ref":"데살로니가전서 2:8","x":"우리가 이같이 너희를 사모하여 하나님의 복음으로만 아니라 우리 목숨까지 너희에게 주기를 즐겨함은 너희가 우리의 사랑하는 자 됨이니라"},{"id":"180-5-7","set":"180","s":"5","sn":"그리스도를 증거함","t":"죄의 실재","ref":"로마서 3:10-12","x":"기록한 바 의인은 없나니 하나도 없으며 깨닫는 자도 없고 하나님을 찾는 자도 없고 다 치우쳐 한가지로 무익하게 되고 선을 행하는 자는 없나니 하나도 없도다"},{"id":"180-5-8","set":"180","s":"5","sn":"그리스도를 증거함","t":"죄의 결말","ref":"데살로니가후서 1:8-9","x":"하나님을 모르는 자들과 우리 주 예수의 복음을 복종치 않는 자들에게 형벌을 주시리니 이런 자들이 주의 얼굴과 그의 힘의 영광을 떠나 영원한 멸망의 형벌을 받으리로다"},{"id":"180-5-9","set":"180","s":"5","sn":"그리스도를 증거함","t":"그리스도께서 값을 치르심","ref":"베드로전서 2:24","x":"친히 나무에 달려 그 몸으로 우리 죄를 담당하셨으니 이는 우리로 죄에 대하여 죽고 의에 대하여 살게 하려 하심이라 저가 채찍에 맞음으로 너희는 나음을 얻었나니"},{"id":"180-5-10","set":"180","s":"5","sn":"그리스도를 증거함","t":"선물로 주신 구원","ref":"디모데후서 1:9","x":"하나님이 우리를 구원하사 거룩하신 부르심으로 부르심은 우리의 행위대로 하심이 아니요 오직 자기 뜻과 영원한 때 전부터 그리스도 예수 안에서 우리에게 주신 은혜대로 하심이라"},{"id":"180-5-11","set":"180","s":"5","sn":"그리스도를 증거함","t":"믿고 영접함","ref":"로마서 10:9-10","x":"네가 만일 네 입으로 예수를 주로 시인하며 또 하나님께서 그를 죽은 자 가운데서 살리신 것을 네 마음에 믿으면 구원을 얻으리니 사람이 마음으로 믿어 의에 이르고 입으로 시인하여 구원에 이르느니라"},{"id":"180-5-12","set":"180","s":"5","sn":"그리스도를 증거함","t":"구원의 확신","ref":"요한복음 10:28-29","x":"내가 저희에게 영생을 주노니 영원히 멸망치 아니할 터이요 또 저희를 내 손에서 빼앗을 자가 없느니라 저희를 주신 내 아버지는 만유보다 크시매 아무도 아버지 손에서 빼앗을 수 없느니라"},{"id":"180-5-13","set":"180","s":"5","sn":"그리스도를 증거함","t":"나는 그렇게 나쁜 사람이 아니다","ref":"잠언 21:2","x":"사람의 행위가 자기 보기에는 모두 정직하여도 여호와는 심령을 감찰하시느니라"},{"id":"180-5-14","set":"180","s":"5","sn":"그리스도를 증거함","t":"포기할 게 너무 많다","ref":"마가복음 8:36","x":"사람이 만일 온 천하를 얻고도 제 목숨을 잃으면 무엇이 유익하리요"},{"id":"180-5-15","set":"180","s":"5","sn":"그리스도를 증거함","t":"이해할 수 없다","ref":"요한복음 7:17","x":"사람이 하나님의 뜻을 행하려 하면 이 교훈이 하나님께로서 왔는지 내가 스스로 말함인지 알리라"},{"id":"180-5-16","set":"180","s":"5","sn":"그리스도를 증거함","t":"나는 아직 그렇게 선하지는 못하다","ref":"누가복음 5:31-32","x":"예수께서 대답하여 가라사대 건강한 자에게는 의원이 쓸 데 없고 병든 자에게라야 쓸 데 있나니 내가 의인을 부르러 온 것이 아니요 죄인을 불러 회개시키러 왔노라"},{"id":"180-5-17","set":"180","s":"5","sn":"그리스도를 증거함","t":"사람들이 어떻게 생각할까","ref":"요한복음 5:44","x":"너희가 서로 영광을 취하고 유일하신 하나님께로부터 오는 영광은 구하지 아니하니 어찌 나를 믿을 수 있느냐"},{"id":"180-5-18","set":"180","s":"5","sn":"그리스도를 증거함","t":"나는 지속하지 못할 것이다","ref":"히브리서 7:25","x":"그러므로 자기를 힘입어 하나님께 나아가는 자들을 온전히 구원하실 수 있으니 이는 그가 항상 살아서 저희를 위하여 간구하심이니라"},{"id":"180-5-19","set":"180","s":"5","sn":"그리스도를 증거함","t":"좀더 기다려 보겠다","ref":"잠언 27:1","x":"너는 내일 일을 자랑하지 말라 하루 동안에 무슨 일이 날는지 네가 알 수 없음이니라"},{"id":"180-5-20","set":"180","s":"5","sn":"그리스도를 증거함","t":"위선자가 너무 많다","ref":"로마서 14:12","x":"이러므로 우리 각인이 자기 일을 하나님께 직고하리라"},{"id":"180-5-21","set":"180","s":"5","sn":"그리스도를 증거함","t":"그리스도를 믿을 수 없다","ref":"요한복음 5:39","x":"너희가 성경에서 영생을 얻는 줄 생각하고 성경을 상고하거니와 이 성경이 곧 내게 대하여 증거하는 것이로다"},{"id":"180-5-22","set":"180","s":"5","sn":"그리스도를 증거함","t":"다른 종교는 어떠한가","ref":"잠언 14:12","x":"어떤 길은 사람의 보기에 바르나 필경은 사망의 길이니라"},{"id":"180-5-23","set":"180","s":"5","sn":"그리스도를 증거함","t":"하나님은 아무도 지옥에 보내시지 않을 것이다","ref":"마태복음 25:41","x":"또 왼편에 있는 자들에게 이르시되 저주를 받은 자들아 나를 떠나 마귀와 그 사자들을 위하여 예비된 영영한 불에 들어가라"},{"id":"180-5-24","set":"180","s":"5","sn":"그리스도를 증거함","t":"이교도들은 어떻게 되나","ref":"로마서 1:20","x":"창세로부터 그의 보이지 아니하는 것들 곧 그의 영원하신 능력과 신성이 그 만드신 만물에 분명히 보여 알게 되나니 그러므로 저희가 핑계치 못할지니라"},{"id":"180-5-25","set":"180","s":"5","sn":"그리스도를 증거함","t":"구속받음","ref":"베드로전서 1:18-19","x":"너희가 알거니와 너희 조상의 유전한 망령된 행실에서 구속된 것은 은이나 금 같이 없어질 것으로 한 것이 아니요 오직 흠 없고 점 없는 어린 양 같은 그리스도의 보배로운 피로 한 것이니라"},{"id":"180-5-26","set":"180","s":"5","sn":"그리스도를 증거함","t":"화목하게 됨","ref":"고린도후서 5:18","x":"모든 것이 하나님께로 났나니 저가 그리스도로 말미암아 우리를 자기와 화목하게 하시고 또 우리에게 화목하게 하는 직책을 주셨으니"},{"id":"180-5-27","set":"180","s":"5","sn":"그리스도를 증거함","t":"사함받음","ref":"에베소서 1:7","x":"우리가 그리스도 안에서 그의 은혜의 풍성함을 따라 그의 피로 말미암아 구속 곧 죄 사함을 받았으니"},{"id":"180-5-28","set":"180","s":"5","sn":"그리스도를 증거함","t":"율법에서 해방됨","ref":"로마서 6:14-15","x":"죄가 너희를 주관치 못하리니 이는 너희가 법 아래 있지 아니하고 은혜 아래 있음이니라 그런즉 어찌하리요 우리가 법 아래 있지 아니하고 은혜 아래 있으니 죄를 지으리요 그럴 수 없느니라"},{"id":"180-5-29","set":"180","s":"5","sn":"그리스도를 증거함","t":"하나님께로 남","ref":"갈라디아서 3:26","x":"너희가 다 믿음으로 말미암아 그리스도 예수 안에서 하나님의 아들이 되었으니"},{"id":"180-5-30","set":"180","s":"5","sn":"그리스도를 증거함","t":"제사장이 됨","ref":"베드로전서 2:9","x":"오직 너희는 택하신 족속이요 왕같은 제사장들이요 거룩한 나라요 그의 소유된 백성이니 이는 너희를 어두운 데서 불러내어 그의 기이한 빛에 들어가게 하신 자의 아름다운 덕을 선전하게 하려 하심이라"},{"id":"180-5-31","set":"180","s":"5","sn":"그리스도를 증거함","t":"의롭게 됨","ref":"고린도후서 5:21","x":"하나님이 죄를 알지도 못하신 자로 우리를 대신하여 죄를 삼으신 것은 우리로 하여금 저의 안에서 하나님의 의가 되게 하려 하심이니라"},{"id":"180-5-32","set":"180","s":"5","sn":"그리스도를 증거함","t":"거룩하게 됨","ref":"고린도전서 1:30","x":"너희는 하나님께로부터 나서 그리스도 예수 안에 있고 예수는 하나님께로서 나와서 우리에게 지혜와 의로움과 거룩함과 구속함이 되셨으니"},{"id":"180-5-33","set":"180","s":"5","sn":"그리스도를 증거함","t":"완전하게 됨","ref":"히브리서 10:14","x":"저가 한 제물로 거룩하게 된 자들을 영원히 온전케 하셨느니라"},{"id":"180-5-34","set":"180","s":"5","sn":"그리스도를 증거함","t":"의롭다 하심","ref":"로마서 3:24","x":"그리스도 예수 안에 있는 구속으로 말미암아 하나님의 은혜로 값없이 의롭다 하심을 얻은 자 되었느니라"},{"id":"180-5-35","set":"180","s":"5","sn":"그리스도를 증거함","t":"천국 시민이 됨","ref":"빌립보서 3:20","x":"오직 우리의 시민권은 하늘에 있는지라 거기로서 구원하는 자 곧 주 예수 그리스도를 기다리노니"},{"id":"180-5-36","set":"180","s":"5","sn":"그리스도를 증거함","t":"온전하게 됨","ref":"골로새서 2:9-10","x":"그 안에는 신성의 모든 충만이 육체로 거하시고 너희도 그 안에서 충만하여졌으니 그는 모든 정사와 권세의 머리시라"}];
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const dkey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pkey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m-1, d); };
+const DOW = ['일','월','화','수','목','금','토'];
+const KEY = 'navi-memory-v1';
+
+const SETS = {
+  '60': {name:'60구절', series:['A','B','C','D','E']},
+  '180': {name:'180구절', series:['1','2','3','4','5']},
+  'oyo': {name:'OYO', series:['O']}
+};
+const MODES = [
+  {id:'free', t:'자유 옵션', d:'목표 없이 복습 · 평소의 나와 비교'},
+  {id:'60', t:'하루 60구절 복습', d:'매일 60구절 전체'},
+  {id:'180', t:'하루 180구절 복습', d:'매일 180구절 전체'},
+  {id:'all', t:'하루 60구절 + 180구절 전체', d:'매일 240구절'},
+  {id:'oyo', t:'내가 만든 암송구절 (OYO)', d:'매일 내 구절 전체'}
+];
+const SKINS = [
+  {id:'classic', t:'클래식', hd:'#1565C0', body:'#F0F4F8', acc:'#FFE082'},
+  {id:'dawn', t:'새벽', hd:'#0E1A30', body:'#111A2B', acc:'#FCD34D'},
+  {id:'forest', t:'숲', hd:'#1E4D3C', body:'#ECF1EC', acc:'#F3D57A'}
+];
+
+let st = {logs:{}, last:{}, edits:{}, oyo:[], set:{mode:'free', skin:'classic', thr:90}, mt:0};
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) st = Object.assign(st, s, {set:Object.assign(st.set, s.set||{})}); } catch(e) {}
+const fixSkin = () => { if (!SKINS.some(s => s.id === st.set.skin)) st.set.skin = 'classic'; for (const id in st.edits) { const v = V.find(b => b.id === id), e = st.edits[id]; if (v && e && e.x === v.x && e.t === v.t && e.ref === v.ref) delete st.edits[id]; } };
+fixSkin();
+
+let ui = {set:null, series:null, list:[], idx:0, calM:null, tab:'tHome'};
+const today = () => dkey(new Date());
+
+function cards() {
+  const base = V.map(v => Object.assign({}, v, st.edits[v.id]||{}));
+  const o = st.oyo.map(v => Object.assign({set:'oyo', s:'O', sn:'내가 만든 구절'}, v));
+  return base.concat(o);
+}
+function byId(id) { return cards().find(c => c.id === id); }
+function seriesCards(set, s) { return cards().filter(c => c.set === set && c.s === s); }
+function cardNo(c) { const l = seriesCards(c.set, c.s); return (c.set==='oyo'?'OYO':c.s) + '-' + (l.findIndex(x=>x.id===c.id)+1); }
+function goalIds() {
+  const m = st.set.mode, all = cards();
+  if (m === 'free') return null;
+  if (m === 'all') return all.filter(c => c.set !== 'oyo').map(c => c.id);
+  return all.filter(c => c.set === m).map(c => c.id);
+}
+function doneOn(d) { return st.logs[d] || {}; }
+function countOn(d) { return Object.keys(doneOn(d)).length; }
+
+let cloudT;
+function save(mod) {
+  if (mod) st.mt = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e) {}
+  clearTimeout(cloudT); cloudT = setTimeout(cloudPush, 2500);
+}
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2200); }
+
+/* ---------- progress numbers ---------- */
+function firstUse() { const ks = Object.keys(st.logs).filter(k => countOn(k)).sort(); return ks[0] || today(); }
+function metDay(k) {
+  const g = goalIds();
+  if (!g) return countOn(k) > 0;
+  if (!g.length) return false;
+  const d = doneOn(k); return g.every(id => d[id]);
+}
+function average() {
+  const t = pkey(today()), start = pkey(firstUse()); let days = 0, sum = 0;
+  for (let i = 1; i <= 30; i++) { const d = new Date(t); d.setDate(t.getDate()-i); if (d < start) break; days++; sum += countOn(dkey(d)); }
+  return days < 7 ? 10 : Math.max(1, Math.round(sum / days));
+}
+function period(from) {
+  const t = pkey(today()), s = pkey(firstUse()), start = from > s ? from : s;
+  let met = 0, denom = 0;
+  for (let d = new Date(start); d < t; d.setDate(d.getDate()+1)) { denom++; if (metDay(dkey(d))) met++; }
+  if (metDay(today())) { met++; denom++; }
+  return {met, denom, p: denom ? Math.round(met/denom*100) : 0};
+}
+function statusOf(p, denom) {
+  if (!denom) return ['시작해요', 'b'];
+  return p >= 90 ? ['앞서는 중', 'g'] : p >= 60 ? ['순조로움', 'b'] : ['조금 밀림', 'o'];
+}
+function streak() {
+  const d = new Date(); let n = 0;
+  if (!countOn(dkey(d))) d.setDate(d.getDate()-1);
+  while (countOn(dkey(d))) { n++; d.setDate(d.getDate()-1); }
+  return n;
+}
+
+/* ---------- rings ---------- */
+const RC = {o:'var(--r-o)', g:'var(--r-g)', b:'var(--r-b)'};
+function ring(p, col, sw, fs, line2, ss, label) {
+  const r = 32 - sw/2 - .5, C = 2*Math.PI*r, len = Math.min(Math.max(p, 0), 100) / 100 * C;
+  const main = label != null ? `<tspan style="font-size:${fs}px">${esc(label)}</tspan>` : `<tspan style="font-size:${fs}px">${p}</tspan><tspan style="font-size:${Math.round(fs*.6)}px">%</tspan>`;
+  const txt = line2
+    ? `<text x="32" y="30" text-anchor="middle" style="fill:var(--hd-text);font-weight:800">${main}</text><text x="32" y="42.5" text-anchor="middle" style="font-size:${ss}px;fill:${col};font-weight:700">${esc(line2)}</text>`
+    : `<text x="32" y="32" dy="0.35em" text-anchor="middle" style="fill:var(--hd-text);font-weight:800">${main}</text>`;
+  return `<svg viewBox="0 0 64 64" role="img" aria-label="${esc((line2||'') + ' ' + p + '%')}"><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--hd-track)" stroke-width="${sw}"/>${len > 0 ? `<circle cx="32" cy="32" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/>` : ''}${txt}</svg>`;
+}
+function renderRings() {
+  const now = new Date(), g = goalIds(), n = countOn(today());
+  let big, cap;
+  if (g) {
+    const k = g.filter(id => doneOn(today())[id]).length, p = g.length ? Math.round(k/g.length*100) : 0, left = g.length - k;
+    big = p >= 100 ? ring(100, RC.g, 8.1, 17, '오늘 완료', 6.5) : ring(p, RC.o, 8.1, 17, g.length ? `${left}구절 남음` : '구절 없음', 6.5);
+    cap = `<b>오늘</b> · ${k}/${g.length}`;
+  } else {
+    const avg = average(), p = Math.round(n/avg*100);
+    const [l2, c] = n >= avg ? ['평소보다 많이', 'g'] : n >= avg*.7 ? ['평소만큼', 'b'] : [`${avg-n}구절 더`, 'o'];
+    big = ring(p, RC[c], 8.1, 17, l2, 6.5);
+    cap = `<b>오늘</b> · ${n}구절 · 평균 ${avg}`;
+  }
+  const m = period(new Date(now.getFullYear(), now.getMonth(), 1)), y = period(new Date(now.getFullYear(), 0, 1));
+  const side = (name, o) => { const [s, c] = statusOf(o.p, o.denom); return `<div class="rsm">${ring(o.p, RC[c], 9.45, 15)}<b>${name}</b><span style="color:${RC[c]}">${s}</span></div>`; };
+  $('#rings').innerHTML = `<div class="rbig">${big}<div class="rcap">${cap}</div></div><div class="rside">${side((now.getMonth()+1)+'월', m)}${side(now.getFullYear()+'년', y)}</div>`;
+}
+
+/* ---------- home ---------- */
+function renderHeader() {
+  const d = new Date();
+  $('#hy').textContent = d.getFullYear() + '년';
+  $('#hd').textContent = `${d.getMonth()+1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일`;
+  $('#hmode').textContent = MODES.find(m => m.id === st.set.mode).t + (st.set.mode === 'free' ? ' · 평소의 나와 비교' : '');
+}
+function weakList() { return Object.entries(st.last).filter(([id, o]) => o.a < st.set.thr && byId(id)).sort((a, b) => a[1].a - b[1].a); }
+function nextTarget() {
+  const done = doneOn(today()), g = goalIds();
+  if (g) { const id = g.find(i => !done[i]); if (id) return id; }
+  const w = weakList().find(([id]) => !done[id]); if (w) return w[0];
+  if (!g) { const c = cards().find(c => !done[c.id]); if (c) return c.id; }
+  return null;
+}
+function renderCont() {
+  const id = nextTarget(), c = id && byId(id);
+  $('#contB').dataset.card = id || '';
+  $('#contB').innerHTML = c ? `이어서 복습<small>${esc(cardNo(c))} ${esc(c.t)} · ${esc(c.ref)}</small>` : `오늘 목표 완료<small>원하는 시리즈를 골라 더 복습할 수 있어요</small>`;
+  const w = weakList();
+  $('#weakLine').hidden = !w.length;
+  if (w.length) { $('#weakLine').dataset.card = w[0][0]; $('#weakLine').innerHTML = `다시 볼 카드 <b>${w.length}장</b> · ${w.slice(0, 3).map(([i]) => esc(cardNo(byId(i)))).join(', ')}`; }
+}
+function renderSets() {
+  const done = doneOn(today());
+  $('#sets').innerHTML = ['60','180','oyo'].map(k => { const ids = cards().filter(c => c.set === k), m = ids.filter(c => done[c.id]).length;
+    return `<button class="set ${ui.set===k?'on':''}" data-set="${k}"><b>${SETS[k].name}</b><span>${k==='oyo' && !ids.length ? '구절 추가' : `오늘 ${m}/${ids.length}`}</span></button>`; }).join('');
+  renderSeries();
+}
+function renderSeries() {
+  if (!ui.set || ui.set === 'oyo') { $('#series').innerHTML = ''; return; }
+  const done = doneOn(today());
+  $('#series').innerHTML = SETS[ui.set].series.map(s => {
+    const l = seriesCards(ui.set, s), m = l.filter(c => done[c.id]).length;
+    return `<button class="ser" data-ser="${s}"><span class="k">${ui.set==='60'?s:s}</span><span class="n"><b>${esc(l[0].sn)}</b><small>${l.length}구절 · 오늘 ${m}</small><div class="mini"><i style="width:${l.length?m/l.length*100:0}%"></i></div></span><span aria-hidden="true">›</span></button>`;
+  }).join('');
+}
+function tileList() {
+  const m = st.set.mode;
+  if (m === '60') return SETS['60'].series.map(s => ['60', s]);
+  if (m === '180') return SETS['180'].series.map(s => ['180', s]);
+  const all = [...SETS['60'].series.map(s => ['60', s]), ...SETS['180'].series.map(s => ['180', s])];
+  if (st.oyo.length) all.unshift(['oyo', 'O']);
+  const seen = {};
+  for (const d in st.logs) for (const id in st.logs[d]) { const c = byId(id); if (c) { const k = c.set + '|' + c.s, ts = st.logs[d][id].ts || 0; if (!seen[k] || ts > seen[k]) seen[k] = ts; } }
+  for (const id in st.last) { const c = byId(id); if (c) { const k = c.set + '|' + c.s; if (!seen[k] || st.last[id].d > seen[k]) seen[k] = st.last[id].d || 0; } }
+  const recent = all.filter(([a, b]) => seen[a + '|' + b]).sort((x, y) => seen[y[0] + '|' + y[1]] - seen[x[0] + '|' + x[1]]);
+  const rest = all.filter(x => !recent.includes(x));
+  if (m === 'oyo') return [['oyo', 'O'], ...recent.filter(x => x[0] !== 'oyo'), ...rest.filter(x => x[0] !== 'oyo')].slice(0, 6);
+  return [...recent, ...rest].slice(0, 6);
+}
+function renderTiles() {
+  const done = doneOn(today());
+  const tl = tileList(), odd = tl.length % 2 === 1;
+  $('#allB').hidden = odd;
+  $('#tiles').innerHTML = tl.map(([set, s]) => {
+    const l = seriesCards(set, s), d = l.filter(c => done[c.id]).length, p = l.length ? d / l.length * 100 : 0, fin = l.length && d >= l.length;
+    const name = set === 'oyo' ? '내가 만든 구절' : l[0].sn;
+    return `<button class="tile" data-tile="${set}|${s}" style="background:linear-gradient(to right,color-mix(in srgb,var(--ok) 18%,var(--card)) ${p}%,var(--card) ${p}%)"><div class="tk"><span>${set === 'oyo' ? 'O' : esc(s)}</span><span class="${fin ? 'fin' : ''}">${fin ? '완료' : `${d}/${l.length}`}</span></div><b>${esc(name)}</b></button>`;
+  }).join('') + (odd ? `<button class="tile" id="allT" style="background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;font-size:14px">전체 보기 ›</button>` : '');
+}
+function renderHome() { renderHeader(); renderRings(); renderCont(); renderTiles(); renderSets(); }
+
+/* ---------- stats ---------- */
+function passDays(id) { let n = 0; for (const d in st.logs) if (st.logs[d][id]) n++; return n; }
+function mastery(id) { const n = passDays(id); return n >= 3 ? 2 : n >= 1 ? 1 : 0; }
+function level(k) {
+  const n = countOn(k); if (!n) return 0;
+  const g = goalIds();
+  if (g && g.length) { const r = g.filter(id => st.logs[k][id]).length / g.length; return r >= 1 ? 4 : r >= .66 ? 3 : r >= .33 ? 2 : 1; }
+  const avg = average(); return n >= avg*1.2 ? 4 : n >= avg*.8 ? 3 : n >= avg*.4 ? 2 : 1;
+}
+function renderCal() {
+  const now = new Date(); if (!ui.calM) ui.calM = new Date(now.getFullYear(), now.getMonth(), 1);
+  const m = ui.calM, y = m.getFullYear(), mo = m.getMonth();
+  $('#calT').textContent = `${y}년 ${mo+1}월`;
+  const first = new Date(y, mo, 1).getDay(), days = new Date(y, mo+1, 0).getDate(), t = today();
+  let h = DOW.map(d => `<div class="dow">${d}</div>`).join('');
+  for (let i = 0; i < first; i++) h += '<div class="day e"></div>';
+  for (let d = 1; d <= days; d++) {
+    const k = `${y}-${pad(mo+1)}-${pad(d)}`, n = countOn(k);
+    h += `<button class="day ${k===t?'t':''}" data-l="${level(k)}" data-d="${k}" aria-label="${mo+1}월 ${d}일 ${n}구절">${d}${n?`<small>${n}</small>`:''}</button>`;
+  }
+  $('#calG').innerHTML = h;
+  const free = !goalIds();
+  const L = free ? ['조금', '평소의 절반 이상', '평소만큼', '평소보다 많이'] : ['3분의 1 미만', '3분의 1 이상', '3분의 2 이상', '목표 달성'];
+  $('#legend').innerHTML = L.map((t, i) => `<span><i style="background:${['color-mix(in srgb,var(--part) 30%,var(--card))','color-mix(in srgb,var(--ok) 35%,var(--card))','color-mix(in srgb,var(--ok) 65%,var(--card))','var(--ok)'][i]}"></i>${t}</span>`).join('');
+}
+function dayInfo(k) {
+  const ids = Object.keys(doneOn(k)), [, m, d] = k.split('-');
+  if (!ids.length) { $('#dayInfo').textContent = `${+m}월 ${+d}일: 복습 기록이 없습니다.`; return; }
+  const names = ids.map(id => { const c = byId(id); return c ? `${cardNo(c)} ${c.t}` : null; }).filter(Boolean);
+  $('#dayInfo').innerHTML = `<b>${+m}월 ${+d}일 · ${ids.length}구절</b><br>${names.map(esc).join(', ')}`;
+}
+function renderStats() {
+  const all = cards(), total = Object.values(st.logs).reduce((a, o) => a + Object.keys(o).length, 0);
+  const mast = all.filter(c => mastery(c.id) === 2).length;
+  $('#kpis').innerHTML = `<div class="kpi"><b>${streak()}일</b><span>연속 복습</span></div><div class="kpi"><b>${total}</b><span>누적 복습</span></div><div class="kpi"><b>${mast}</b><span>숙달 / ${all.length}</span></div>`;
+  renderCal();
+  const ds = []; const d = new Date(); d.setDate(d.getDate()-29);
+  for (let i = 0; i < 30; i++) { ds.push([dkey(d), countOn(dkey(d))]); d.setDate(d.getDate()+1); }
+  const g = goalIds(), line = g ? g.length : average(), max = Math.max(5, line, ...ds.map(x => x[1])) * 1.1;
+  $('#chartNote').textContent = g ? `점선이 하루 목표(${line}구절). 넘은 날은 초록` : `점선이 내 하루 평균(${line}구절). 넘은 날은 초록`;
+  $('#chart').innerHTML = ds.map(([k, n]) => `<i class="${!n?'z':n>=line?'up':''}" style="height:${n/max*100}%" title="${k} ${n}구절"></i>`).join('') + `<div class="goal" style="bottom:${line/max*100}%"><span>${g?'목표':'평균'} ${line}</span></div>`;
+  $('#c0').textContent = ds[0][0].slice(5).replace('-', '/');
+  const rows = [];
+  for (const k of ['60','180']) for (const s of SETS[k].series) rows.push([k==='60'?s:'S'+s, seriesCards(k, s)]);
+  if (st.oyo.length) rows.push(['OYO', seriesCards('oyo','O')]);
+  $('#sbars').innerHTML = rows.map(([lab, l]) => {
+    const a = l.filter(c => mastery(c.id) === 2).length, b = l.filter(c => mastery(c.id) === 1).length, n = l.length || 1;
+    return `<div class="brow"><span>${esc(lab)}</span><div class="btrack"><i style="width:${a/n*100}%;background:var(--ok)"></i><i style="width:${b/n*100}%;background:color-mix(in srgb,var(--ok) 40%,transparent)"></i></div><span style="text-align:right">${Math.round((a+b)/n*100)}%</span></div>`;
+  }).join('');
+  const weak = weakList().slice(0, 8);
+  $('#weak').innerHTML = weak.length ? weak.map(([id, o]) => { const c = byId(id); return `<button data-card="${esc(id)}"><span>${esc(cardNo(c))} ${esc(c.t)} · ${esc(c.ref)}</span><b>${o.a}%</b></button>`; }).join('') : '<p class="note">아직 없습니다. 암송을 채점하면 여기에 모입니다.</p>';
+}
+
+/* ---------- tabs & views ---------- */
+function setTab(id) {
+  ui.tab = id;
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === id));
+  document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+  if (id === 'tHome') renderHome(); else if (id === 'tStats') renderStats(); else renderSettings();
+  window.scrollTo(0, 0);
+}
+let stack = [];
+function show(id) { document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id)); if (id) stack.push(id); }
+function back() { stopMic(); stack.pop(); const p = stack.pop(); if (p) show(p); else { show(null); setTab(ui.tab); } if (p === 'listV') renderList(); }
+
+function openList(set, s) { ui.set = set; ui.series = s; stack = []; show('listV'); renderList(); }
+function renderList() {
+  const l = seriesCards(ui.set, ui.series), done = doneOn(today());
+  ui.list = l.map(c => c.id);
+  const head = ui.set === 'oyo' ? '내가 만든 암송구절' : `${ui.set==='60'?ui.series:'시리즈 '+ui.series}. ${l[0]?.sn||''}`;
+  $('#listT').innerHTML = `${esc(head)}<small>${SETS[ui.set].name} · 오늘 ${l.filter(c=>done[c.id]).length}/${l.length}</small>`;
+  $('#addOyo').hidden = ui.set !== 'oyo';
+  $('#clist').innerHTML = l.length ? l.map(c => `<button class="vcard" data-card="${esc(c.id)}"><div class="vtop"><span class="vno">${esc(cardNo(c))}</span>${done[c.id]?'<span class="vdone">✓ 오늘 복습</span>':`<span class="note">${'●'.repeat(mastery(c.id))}${'○'.repeat(2-mastery(c.id))}</span>`}</div><div class="vtopic">${esc(c.t)}</div><div class="vref">${esc(c.ref)}</div><div class="vtext">${esc(c.x)}</div><div class="vref2">${esc(c.ref)}</div></button>`).join('')
+    : '<p class="note">아직 구절이 없습니다. 오른쪽 위 + 로 추가하세요.</p>';
+}
+function openCard(id) {
+  const c = byId(id); if (!c) return;
+  if (!ui.list.includes(id)) ui.list = seriesCards(c.set, c.s).map(x => x.id);
+  ui.idx = ui.list.indexOf(id);
+  if (!stack.includes('pracV')) show('pracV');
+  resetPrac(); renderPrac();
+}
+
+/* ---------- practice & scoring ---------- */
+let res = null, heardFinal = '', heardPart = '';
+function segsOf(c) { return [[c.t, 'topic'], [c.ref, 'ref'], [c.x, 'text'], [c.ref, 'ref2']]; }
+const KN = {'일':1,'이':2,'삼':3,'사':4,'오':5,'육':6,'륙':6,'칠':7,'팔':8,'구':9};
+function koNum(s) { let t = 0, cur = 0; for (const ch of s) { if (KN[ch]) cur = KN[ch]; else if (ch === '십') { t += (cur||1)*10; cur = 0; } else if (ch === '백') { t += (cur||1)*100; cur = 0; } } return t + cur; }
+function norm(s) {
+  return String(s).replace(/([일이삼사오육륙칠팔구십백]+)\s*(장|절)/g, (m, n, u) => koNum(n) + u)
+    .replace(/(\d)\s*[장절]/g, '$1').replace(/[^가-힣0-9a-zA-Z]/g, '');
+}
+function words(c) {
+  const out = [];
+  segsOf(c).forEach(([txt, seg], si) => {
+    const parts = seg.startsWith('ref') ? [txt] : txt.split(/\s+/).filter(Boolean);
+    parts.forEach(p => out.push({w: p, seg: si, n: norm(p)}));
+  });
+  return out;
+}
+function score(c, spoken) {
+  const ws = words(c), E = [], own = [];
+  ws.forEach((w, i) => { for (const ch of w.n) { E.push(ch); own.push(i); } });
+  const S = Array.from(norm(spoken)), n = E.length, m = S.length;
+  const hit = new Uint8Array(n);
+  if (m) {
+    const W = m + 1, T = new Uint16Array((n+1)*W);
+    for (let i = n-1; i >= 0; i--) for (let j = m-1; j >= 0; j--)
+      T[i*W+j] = E[i] === S[j] ? T[(i+1)*W+j+1] + 1 : Math.max(T[(i+1)*W+j], T[i*W+j+1]);
+    let i = 0, j = 0;
+    while (i < n && j < m) { if (E[i] === S[j]) { hit[i] = 1; i++; j++; } else if (T[(i+1)*W+j] >= T[i*W+j+1]) i++; else j++; }
+  }
+  const got = new Array(ws.length).fill(0), len = ws.map(w => w.n.length);
+  own.forEach((wi, k) => { if (hit[k]) got[wi]++; });
+  const cls = ws.map((w, i) => !len[i] ? 'g' : got[i]/len[i] >= .8 ? 'g' : got[i]/len[i] >= .4 ? 'p' : 'r');
+  const acc = n ? Math.round(hit.reduce((a, b) => a + b, 0) / n * 100) : 0;
+  return {cls, acc};
+}
+function renderPrac() {
+  const c = byId(ui.list[ui.idx]); if (!c) return;
+  const done = doneOn(today())[c.id];
+  $('#pracT').innerHTML = `${esc(cardNo(c))} ${esc(c.t)}<small>${esc(c.sn)} · ${ui.idx+1}/${ui.list.length}${done ? ' · ✓ 오늘 복습함' : ''}</small>`;
+  const ws = words(c), html = [[], [], [], []];
+  ws.forEach((w, i) => html[w.seg].push(`<span class="w ${res ? res.cls[i] : ''}">${esc(w.w)}</span>`));
+  $('#pcard').innerHTML = `<div class="vtop"><span class="vno">${esc(cardNo(c))}</span><span class="note">${esc(c.sn)}</span></div><div class="vtopic">${html[0].join(' ')}</div><div class="vref">${html[1].join(' ')}</div><div class="vtext">${html[2].join(' ')}</div><div class="vref2">${html[3].join(' ')}</div>`;
+  if (res) {
+    const ok = res.acc >= st.set.thr, red = res.cls.filter(x => x === 'r').length;
+    $('#score').innerHTML = `<b style="color:${ok?'var(--ok)':'var(--bad)'}">${res.acc}%</b><span>${ok ? (red ? `통과! 다만 빨간 부분 ${red}곳을 한 번 더 확인하세요.` : '완벽합니다! 복습 완료를 체크하세요.') : `틀리거나 빠진 부분 ${red}곳 · 빨간 글자를 확인하고 다시 암송하세요.`}</span>`;
+    $('#passB').disabled = !ok;
+  } else { $('#score').innerHTML = ''; $('#passB').disabled = true; }
+  $('#prevB').disabled = ui.idx === 0; $('#nextB').disabled = ui.idx >= ui.list.length - 1;
+}
+function resetPrac() { stopMic(); res = null; heardFinal = ''; heardPart = ''; $('#heard').textContent = '마이크를 누르고 암송하세요. 다 끝나면 다시 눌러 멈춥니다.'; }
+function grade(text, final) {
+  const c = byId(ui.list[ui.idx]); if (!c || !text.trim()) return;
+  res = score(c, text);
+  if (final) { st.last[c.id] = {a: res.acc, d: Date.now()}; save(); }
+  renderPrac();
+}
+function pass(manual) {
+  const c = byId(ui.list[ui.idx]); if (!c) return;
+  const t = today(); st.logs[t] = st.logs[t] || {};
+  const a = manual ? 100 : res.acc;
+  st.logs[t][c.id] = {a: Math.max(a, st.logs[t][c.id]?.a || 0), ts: Date.now(), ...(manual ? {m: 1} : {})};
+  st.last[c.id] = {a, d: Date.now()};
+  save(); toast(`✓ ${cardNo(c)} 복습 완료`);
+  if (ui.idx < ui.list.length - 1) { ui.idx++; resetPrac(); renderPrac(); } else { renderPrac(); toast('이 시리즈의 마지막 카드입니다'); }
+}
+
+/* ---------- speech ---------- */
+let dict = null, rec = null, live = false;
+if (window.claude?.use) {
+  window.claude.use('dictation').then(d => {
+    if (!d) return; dict = d;
+    d.onPartial(({text}) => { heardPart = text; showHeard(false); });
+    d.onFinal(({text}) => { heardFinal += (heardFinal ? ' ' : '') + text; heardPart = ''; showHeard(false); });
+    d.onState(({state}) => { setLive(state === 'listening'); if (state === 'idle') showHeard(true); });
+  }).catch(() => {});
+}
+function showHeard(final) {
+  const t = (heardFinal + ' ' + heardPart).trim();
+  $('#heard').textContent = t || (live ? '듣고 있어요…' : '마이크를 누르고 암송하세요.');
+  if (t) grade(t, final);
+}
+function setLive(v) { live = v; $('#micB').classList.toggle('live', v); $('#micB').setAttribute('aria-label', v ? '암송 멈춤' : '암송 시작'); if (v) $('#heard').textContent = (heardFinal || '듣고 있어요…'); }
+function startMic() {
+  heardFinal = ''; heardPart = ''; res = null; renderPrac();
+  if (dict) {
+    dict.start().catch(e => { setLive(false); const r = String(e?.code || e?.message || e); toast(r.includes('not_granted') ? '마이크 권한이 없어요. 직접 체크를 이용하세요.' : '음성 인식을 시작하지 못했어요.'); });
+    setLive(true); return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {
+    try {
+      rec = new SR(); rec.lang = 'ko-KR'; rec.continuous = true; rec.interimResults = true;
+      rec.onresult = e => { let f = '', p = ''; for (const r of e.results) (r.isFinal ? (f += r[0].transcript + ' ') : (p += r[0].transcript)); heardFinal = f.trim(); heardPart = p; showHeard(false); };
+      rec.onend = () => { setLive(false); showHeard(true); };
+      rec.onerror = () => { setLive(false); };
+      rec.start(); setLive(true); return;
+    } catch (e) {}
+  }
+  toast('이 화면에서는 음성 인식을 쓸 수 없어요. 직접 체크를 이용하세요.');
+}
+function stopMic() {
+  if (!live) return;
+  if (dict) dict.stop().catch(() => {}).finally(() => { setLive(false); showHeard(true); });
+  else if (rec) { try { rec.stop(); } catch (e) {} }
+  setLive(false);
+}
+
+/* ---------- settings ---------- */
+function renderSettings() {
+  $('#modes').innerHTML = MODES.map((m, i) => `<label class="opt"><input type="radio" name="mode" value="${m.id}" ${st.set.mode===m.id?'checked':''}><span>${i+1}. ${m.t}<small>${m.d}</small></span></label>`).join('');
+  $('#thr').value = String(st.set.thr);
+  renderEditCnt();
+  $('#skins').innerHTML = SKINS.map(s => `<button class="skin ${st.set.skin===s.id?'on':''}" data-skin="${s.id}" aria-pressed="${st.set.skin===s.id}"><div class="pv"><div style="background:${s.hd};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 64 64" width="26" height="26"><circle cx="32" cy="32" r="24" fill="none" stroke="rgb(255 255 255 / .25)" stroke-width="12"/><circle cx="32" cy="32" r="24" fill="none" stroke="${s.acc}" stroke-width="12" stroke-linecap="round" stroke-dasharray="100 151" transform="rotate(-90 32 32)"/></svg></div><p style="background:${s.body}"></p></div><b>${s.t}</b></button>`).join('');
+  $('#oyoList').innerHTML = st.oyo.length ? st.oyo.map(o => `<div class="oyoitem"><span><b>${esc(o.t)}</b> · ${esc(o.ref)}</span><button class="link" data-oyoedit="${esc(o.id)}">편집</button></div>`).join('') : '<p class="note">아직 없습니다.</p>';
+}
+const refKey = r => String(r).replace(/\s+/g, '').replace(/[~∼]/g, '-').replace(/장/g, ':').replace(/절/g, '');
+function bulkApply(txt) {
+  const base = V, byRef = {};
+  base.forEach(v => (byRef[refKey(v.ref)] = byRef[refKey(v.ref)] || []).push(v.id));
+  let ok = 0; const miss = [];
+  txt.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).forEach(l => {
+    let ref, x, no;
+    const p = l.split('|').map(s => s.trim());
+    if (p.length >= 4) { no = p[0]; ref = p[2]; x = p.slice(3).join(' '); }
+    else if (p.length >= 2) { ref = p[0]; x = p.slice(1).join(' '); }
+    else { const m = l.match(/^([가-힣]+\s*\d+\s*[:장]\s*[\d,\-~∼]+절?)\s+(.+)$/); if (m) { ref = m[1]; x = m[2]; } }
+    if (!ref || !x) { if (l) miss.push(l.slice(0, 20)); return; }
+    let ids = byRef[refKey(ref)] || [];
+    if (no && ids.length > 1) { const one = ids.find(id => { const c = byId(id); return c && (cardNo(c) === no || ('180 ' + cardNo(c)) === no); }); if (one) ids = [one]; }
+    if (!ids.length) { miss.push(ref); return; }
+    ids.forEach(id => { const v = base.find(b => b.id === id); st.edits[id] = {t: (st.edits[id]?.t) || v.t, ref: (st.edits[id]?.ref) || v.ref, x}; });
+    ok++;
+  });
+  return {ok, miss};
+}
+function renderEditCnt() { const n = Object.keys(st.edits).length; $('#editCnt').textContent = n ? `지금 본문을 바꾼 카드: ${n}장 / 240장` : '지금은 모든 카드가 기본 본문(개역한글)입니다.'; }
+function applySkin() { if (st.set.skin === 'classic') delete document.documentElement.dataset.skin; else document.documentElement.dataset.skin = st.set.skin; }
+
+function cardForm(c, isOyo) {
+  $('#sheet').innerHTML = `<h3 style="margin:0">${isOyo ? (c ? '내 구절 편집' : '내 구절 추가') : '카드 본문 편집'}</h3>
+  <label for="fT">주제</label><input id="fT" value="${esc(c?.t||'')}">
+  <label for="fR">장절</label><input id="fR" value="${esc(c?.ref||'')}" placeholder="예: 요한복음 3:16">
+  <label for="fX">말씀</label><textarea id="fX" rows="6">${esc(c?.x||'')}</textarea>
+  ${c?.ref ? `<p class="note" style="margin:8px 0 0"><a href="https://www.google.com/search?q=${encodeURIComponent(c.ref)}" target="_blank" rel="noopener" style="color:var(--primary);font-weight:700">이 구절 검색 ↗</a> · 다른 본문으로 바꿀 때 쓰세요</p>` : ''}
+  <div class="btns"><button class="btn" id="fCancel">취소</button><button class="btn pri" id="fSave">저장</button></div>
+  ${!isOyo && st.edits[c.id] ? '<div class="btns"><button class="btn" id="fReset">원래 본문으로</button></div>' : ''}
+  ${isOyo && c ? '<div class="btns"><button class="btn" id="fDel" style="color:var(--bad)">이 구절 삭제</button></div>' : ''}`;
+  $('#modal').classList.add('on');
+  $('#fCancel').onclick = closeModal;
+  $('#fSave').onclick = () => {
+    const v = {t: $('#fT').value.trim(), ref: $('#fR').value.trim(), x: $('#fX').value.trim()};
+    if (!v.t || !v.x) { toast('주제와 말씀을 입력하세요'); return; }
+    if (isOyo) { if (c) Object.assign(st.oyo.find(o => o.id === c.id), v); else st.oyo.push(Object.assign({id: 'oyo-' + Date.now().toString(36)}, v)); }
+    else st.edits[c.id] = v;
+    save(true); closeModal(); refreshAll();
+  };
+  if ($('#fReset')) $('#fReset').onclick = () => { delete st.edits[c.id]; save(true); closeModal(); refreshAll(); };
+  if ($('#fDel')) $('#fDel').onclick = () => {
+    $('#fDel').textContent = '한 번 더 누르면 삭제됩니다'; $('#fDel').onclick = () => { st.oyo = st.oyo.filter(o => o.id !== c.id); save(true); closeModal(); refreshAll(); };
+  };
+}
+function closeModal() { $('#modal').classList.remove('on'); }
+function refreshAll() { if ($('#listV').classList.contains('on')) renderList(); if ($('#pracV').classList.contains('on')) { res = null; renderPrac(); } setTab(ui.tab); }
+
+/* ---------- backup ---------- */
+function merge(o) {
+  if (!o || typeof o !== 'object') return;
+  for (const d in o.logs || {}) { st.logs[d] = st.logs[d] || {}; for (const id in o.logs[d]) { const a = o.logs[d][id], b = st.logs[d][id]; if (!b || (a.a||0) > (b.a||0)) st.logs[d][id] = a; } }
+  for (const id in o.last || {}) if (!st.last[id] || (o.last[id].d||0) > (st.last[id].d||0)) st.last[id] = o.last[id];
+  if ((o.mt||0) > (st.mt||0)) { st.edits = o.edits || {}; st.oyo = o.oyo || []; st.set = Object.assign(st.set, o.set || {}); st.mt = o.mt; }
+  fixSkin();
+}
+const backupText = () => JSON.stringify({app: 'navi-memory', v: 1, at: new Date().toISOString(), ...st});
+let downloads = null, db = null, uid = null, cloudOk = false, pushing = false;
+function cloudMsg(t) { $('#cloudSt').textContent = t; }
+if (window.claude?.use) {
+  window.claude.use('downloads').then(d => downloads = d).catch(() => {});
+  Promise.all([window.claude.use('db'), window.claude.use('user')]).then(async ([d, u]) => {
+    if (!d || !u) { cloudMsg('클라우드 백업을 쓸 수 없는 환경입니다. 백업 파일을 저장해 두세요.'); return; }
+    uid = await u.id(); if (!uid) { cloudMsg('로그인하면 클라우드 자동 백업이 켜집니다.'); return; }
+    db = d;
+    const to = setTimeout(() => cloudMsg('클라우드 응답이 늦어요. 기록은 이 기기에 저장되고 있어요.'), 10000);
+    const snap = await db.doc(`data/users/${uid}/backup`).get();
+    clearTimeout(to);
+    if (snap.exists) { try { merge(JSON.parse(snap.data().s)); applySkin(); refreshAll(); } catch (e) {} }
+    cloudOk = true; cloudMsg('클라우드 자동 백업 켜짐 · 기기를 바꿔도 같은 계정으로 이어집니다.'); cloudPush();
+  }).catch(() => cloudMsg('클라우드 백업에 연결하지 못했어요. 백업 파일을 저장해 두세요.'));
+} else setTimeout(() => cloudMsg('이 화면에서는 클라우드 백업을 쓸 수 없어요. 백업 파일을 저장해 두세요.'), 0);
+async function cloudPush() {
+  if (!cloudOk || pushing) return; pushing = true;
+  try { await db.doc(`data/users/${uid}/backup`).set({s: JSON.stringify(st), at: Date.now()}); cloudMsg('클라우드 자동 백업 켜짐 · 마지막 저장 ' + new Date().toLocaleTimeString('ko-KR', {hour: '2-digit', minute: '2-digit'})); }
+  catch (e) { cloudMsg('클라우드 저장에 실패했어요. 기록은 이 기기에 남아 있어요.'); }
+  pushing = false;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.tab) { setTab(t.dataset.tab); return; }
+  if (t.id === 'allT') { $('#allB').click(); return; }
+  if (t.dataset.tile) { const [a, b] = t.dataset.tile.split('|'); openList(a, b); return; }
+  if (t.dataset.set) { const k = t.dataset.set; if (k === 'oyo') openList('oyo', 'O'); else { ui.set = ui.set === k ? null : k; renderSets(); } return; }
+  if (t.dataset.ser) { openList(ui.set, t.dataset.ser); return; }
+  if (t.dataset.card !== undefined) { if (t.dataset.card) { stack = stack.filter(v => v === 'listV' && $('#listV').classList.contains('on')); openCard(t.dataset.card); } else { ui.set = ui.set || '60'; renderSets(); } return; }
+  if (t.dataset.d) { dayInfo(t.dataset.d); return; }
+  if (t.dataset.back !== undefined) { back(); return; }
+  if (t.dataset.skin) { st.set.skin = t.dataset.skin; applySkin(); save(true); renderSettings(); return; }
+  if (t.dataset.oyoedit) { cardForm(st.oyo.find(o => o.id === t.dataset.oyoedit), true); return; }
+});
+$('#bulkB').onclick = () => {
+  const r = bulkApply($('#bulkIn').value);
+  if (!r.ok && !r.miss.length) { $('#bulkMsg').textContent = '붙여 넣은 내용이 없어요.'; return; }
+  save(true); renderEditCnt();
+  $('#bulkMsg').textContent = `${r.ok}구절을 바꿨어요.` + (r.miss.length ? ` 찾지 못한 줄 ${r.miss.length}개: ${r.miss.slice(0, 5).join(', ')}${r.miss.length > 5 ? ' …' : ''}` : '');
+  if (r.ok) $('#bulkIn').value = '';
+};
+$('#resetAll').onclick = () => {
+  const b = $('#resetAll');
+  if (b.dataset.sure) { st.edits = {}; save(true); renderEditCnt(); delete b.dataset.sure; b.textContent = '모든 카드를 기본 본문(개역한글)으로 되돌리기'; toast('기본 본문으로 되돌렸어요'); return; }
+  b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 모두 되돌립니다';
+};
+$('#allB').onclick = () => { const b = $('#allBox'); b.hidden = !b.hidden; $('#allB').textContent = b.hidden ? '60구절 · 180구절 전체 보기 ›' : '전체 보기 닫기 ˄'; if (!b.hidden) { $('#allB').hidden = false; b.scrollIntoView({behavior: 'smooth', block: 'start'}); } };
+$('#calPrev').onclick = () => { ui.calM.setMonth(ui.calM.getMonth()-1); renderCal(); };
+$('#calNext').onclick = () => { ui.calM.setMonth(ui.calM.getMonth()+1); renderCal(); };
+$('#micB').onclick = () => live ? stopMic() : startMic();
+$('#retryB').onclick = () => { resetPrac(); renderPrac(); };
+$('#passB').onclick = () => { if (res && res.acc >= st.set.thr) pass(false); };
+$('#manualB').onclick = () => pass(true);
+$('#prevB').onclick = () => { if (ui.idx > 0) { ui.idx--; resetPrac(); renderPrac(); } };
+$('#nextB').onclick = () => { if (ui.idx < ui.list.length-1) { ui.idx++; resetPrac(); renderPrac(); } };
+$('#editBtn').onclick = () => { const c = byId(ui.list[ui.idx]); cardForm(c, c.set === 'oyo'); };
+$('#addOyo').onclick = () => cardForm(null, true);
+$('#oyoAdd').onclick = () => cardForm(null, true);
+$('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
+$('#modes').onchange = e => { st.set.mode = e.target.value; save(true); };
+$('#thr').onchange = e => { st.set.thr = +e.target.value; save(true); };
+$('#dlB').onclick = () => {
+  const name = `성경암송기록-${today()}.json`, data = backupText();
+  if (downloads) { downloads.save({filename: name, data}).then(() => toast('백업 파일을 저장했어요')).catch(() => toast('저장이 취소되었어요. 복사 버튼을 써 보세요.')); return; }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type: 'application/json'})); a.download = name; a.click(); toast('백업 파일을 저장했어요'); } catch (e) { toast('저장할 수 없어요. 복사 버튼을 써 보세요.'); }
+};
+$('#cpB').onclick = () => navigator.clipboard.writeText(backupText()).then(() => toast('백업 내용을 복사했어요. 메모장 등에 붙여 두세요.')).catch(() => toast('복사하지 못했어요'));
+$('#ldB').onclick = () => $('#ldF').click();
+$('#ldF').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const o = JSON.parse(await f.text());
+    if (o.kind === 'text' && o.edits) { let n = 0; for (const id in o.edits) if (byId(id) || V.some(v => v.id === id)) { st.edits[id] = o.edits[id]; n++; } fixSkin(); save(true); refreshAll(); renderEditCnt(); toast(`본문 ${n}구절을 ${o.name || '새 본문'}으로 바꿨어요`); e.target.value = ''; return; }
+    if (!o.logs) throw 0; merge(o); save(); applySkin(); refreshAll(); toast('백업을 불러와 합쳤어요'); }
+  catch (er) { toast('올바른 백업 파일이 아니에요'); }
+  e.target.value = '';
+};
+document.addEventListener('keydown', e => {
+  if (!$('#pracV').classList.contains('on') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowLeft') $('#prevB').click(); if (e.key === 'ArrowRight') $('#nextB').click();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.querySelector('.view.on')) setTab(ui.tab); });
+
+applySkin(); setTab('tHome');
+}
+</script>
+</body>
+</html>
