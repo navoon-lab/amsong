@@ -666,10 +666,11 @@ function renderPrac() {
     $('#score').innerHTML = `<b style="color:${ok?'var(--ok)':'var(--bad)'}">${res.acc}%</b><span>${ok ? (red ? `통과! 다만 빨간 부분 ${red}곳을 한 번 더 확인하세요.` : '완벽합니다! 복습 완료를 체크하세요.') : `틀리거나 빠진 부분 ${red}곳 · 빨간 글자를 확인하고 다시 암송하세요.`}</span>`;
     $('#passB').disabled = !ok;
   } else { $('#score').innerHTML = ''; $('#passB').disabled = true; }
+  $('#passB').textContent = done && !res ? '✓ 오늘 복습 완료됨' : '복습 완료 체크';
   $('#prevB').disabled = ui.idx === 0; $('#nextB').disabled = ui.idx >= ui.list.length - 1;
   $('#nextSBox').innerHTML = ui.idx >= ui.list.length - 1 ? nextBox(c.set, c.s) : '';
 }
-function resetPrac() { stopMic(); res = null; heardFinal = ''; heardPart = ''; $('#heard').textContent = '마이크를 누르고 암송하세요. 다 끝나면 다시 눌러 멈춥니다.'; }
+function resetPrac() { stopMic(); if (rec) rec.onresult = null; res = null; heardFinal = ''; heardPart = ''; $('#heard').textContent = '마이크를 누르고 암송하세요. 다 끝나면 다시 눌러 멈춥니다.'; }
 function grade(text, final) {
   const c = byId(ui.list[ui.idx]); if (!c || !text.trim()) return;
   res = score(c, text);
@@ -682,8 +683,15 @@ function pass(manual) {
   const a = manual ? 100 : res.acc;
   st.logs[t][c.id] = {a: Math.max(a, st.logs[t][c.id]?.a || 0), ts: Date.now(), ...(manual ? {m: 1} : {})};
   st.last[c.id] = {a, d: Date.now()};
-  save(); toast(`✓ ${cardNo(c)} 복습 완료`);
-  if (ui.idx < ui.list.length - 1) { ui.idx++; resetPrac(); renderPrac(); } else { renderPrac(); toast('이 시리즈의 마지막 카드입니다'); }
+  save();
+  if (ui.idx < ui.list.length - 1) { toast(`✓ ${cardNo(c)} 복습 완료`); ui.idx++; resetPrac(); renderPrac(); return; }
+  resetPrac(); renderPrac();
+  const left = ui.list.filter(id => !st.logs[t][id]).length;
+  $('#score').innerHTML = left
+    ? `<b style="color:var(--ok)">✓</b><span>${esc(cardNo(c))} 복습 완료! 이 시리즈에 아직 복습하지 않은 카드가 ${left}장 있어요.</span>`
+    : `<b style="color:var(--ok)">✓</b><span>${esc(cardNo(c))} 복습 완료! 이 시리즈를 모두 마쳤어요. 아래에서 다음 시리즈로 넘어가세요.</span>`;
+  toast(left ? `✓ ${cardNo(c)} 복습 완료 · 남은 카드 ${left}장` : `✓ ${cardNo(c)} 복습 완료 · 시리즈 완료!`);
+  const nb = $('#nextSBox .nextS'); if (nb) setTimeout(() => nb.scrollIntoView({behavior: 'smooth', block: 'center'}), 150);
 }
 
 /* ---------- speech ---------- */
