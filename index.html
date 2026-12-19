@@ -675,17 +675,38 @@ function startMic() {
   }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (SR) {
-    try {
-      rec = new SR(); rec.lang = 'ko-KR'; rec.continuous = true; rec.interimResults = true;
-      rec.onresult = e => { let f = '', p = ''; for (const r of e.results) (r.isFinal ? (f += r[0].transcript + ' ') : (p += r[0].transcript)); heardFinal = f.trim(); heardPart = p; showHeard(false); };
-      rec.onend = () => { setLive(false); showHeard(true); };
-      rec.onerror = () => { setLive(false); };
-      rec.start(); setLive(true); return;
-    } catch (e) {}
+    try { wantLive = true; srBase = ''; srRestarts = 0; expN = norm(segsOf(byId(ui.list[ui.idx])).map(s => s[0]).join(' ')); startSR(SR); setLive(true); return; } catch (e) { wantLive = false; }
   }
   toast('이 화면에서는 음성 인식을 쓸 수 없어요. 직접 체크를 이용하세요.');
 }
+let wantLive = false, srBase = '', srRestarts = 0, expN = '';
+function lcsLen(a, b) {
+  if (!a.length || !b.length) return 0;
+  let prev = new Uint16Array(b.length + 1), cur = new Uint16Array(b.length + 1);
+  for (let i = 1; i <= a.length; i++) { for (let j = 1; j <= b.length; j++) cur[j] = a[i-1] === b[j-1] ? prev[j-1] + 1 : Math.max(prev[j], cur[j-1]); [prev, cur] = [cur, prev]; }
+  return prev[b.length];
+}
+function pickAlt(r) {
+  if (r.length < 2) return r[0].transcript;
+  let best = r[0].transcript, bs = -1;
+  for (let k = 0; k < r.length; k++) { const t = r[k].transcript, n = norm(t), s = lcsLen(expN, n) * 2 - n.length; if (s > bs) { bs = s; best = t; } }
+  return best;
+}
+function startSR(SR) {
+  rec = new SR(); rec.lang = 'ko-KR'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 5;
+  rec.onresult = e => { let f = '', p = ''; for (const r of e.results) { const t = pickAlt(r); if (r.isFinal) f += t + ' '; else p += t; } heardFinal = (srBase + ' ' + f).trim(); heardPart = p; showHeard(false); };
+  rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') { wantLive = false; toast(ev.error === 'audio-capture' ? '마이크를 찾지 못했어요.' : '마이크 권한이 없어요. 크롬 설정에서 마이크를 허용해 주세요.'); } };
+  rec.onend = () => {
+    if (wantLive && srRestarts < 40) {
+      srBase = (heardFinal + ' ' + heardPart).trim(); heardFinal = srBase; heardPart = ''; srRestarts++;
+      try { startSR(SR); return; } catch (e) {}
+    }
+    wantLive = false; setLive(false); showHeard(true);
+  };
+  rec.start();
+}
 function stopMic() {
+  wantLive = false;
   if (!live) return;
   if (dict) dict.stop().catch(() => {}).finally(() => { setLive(false); showHeard(true); });
   else if (rec) { try { rec.stop(); } catch (e) {} }
