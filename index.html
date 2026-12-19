@@ -585,7 +585,7 @@ function nextBox(set, s) {
   const l = seriesCards(n[0], n[1]); if (!l.length) return '';
   const done = doneOn(today()), d = l.filter(c => done[c.id]).length;
   const name = (n[0] === '60' ? n[1] : '시리즈 ' + n[1]) + '. ' + l[0].sn;
-  return `<button class="nextS" data-nexts="${n[0]}|${n[1]}"><div><small>이 시리즈를 마치면 · 다음 시리즈 (${SETS[n[0]].name} · 오늘 ${d}/${l.length})</small><b>${esc(name)}</b></div><span class="ar" aria-hidden="true">›</span></button>`;
+  return `<button class="nextS" data-nexts="${n[0]}|${n[1]}"><div><small>다음 시리즈 (${SETS[n[0]].name} · 오늘 ${d}/${l.length})</small><b>${esc(name)}</b></div><span class="ar" aria-hidden="true">›</span></button>`;
 }
 function goNextSeries(a, b) {
   stopMic();
