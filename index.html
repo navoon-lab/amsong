@@ -260,6 +260,7 @@ h2{font-size:17px;margin:22px 0 8px;font-weight:800;color:var(--strong)}
       <div class="sbox"><h4>2. 디자인</h4><div class="skins" id="skins"></div></div>
       <div class="sbox"><h4>3. 기록 백업</h4>
         <p class="note" id="cloudSt">클라우드 자동 백업 확인 중…</p>
+        <div class="btns" id="fbRow" hidden><button class="btn pri" id="fbB">구글 계정으로 로그인</button></div>
         <div class="btns"><button class="btn pri" id="dlB">백업 파일 저장</button><button class="btn" id="cpB">백업 내용 복사</button></div>
         <div class="btns"><button class="btn" id="ldB">백업 불러오기</button><input type="file" id="ldF" accept=".json,application/json" hidden></div>
         <p class="note">불러오면 지금 기록과 합쳐집니다(같은 날 같은 카드는 더 높은 점수로).</p>
@@ -333,6 +334,7 @@ const dkey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}
 const pkey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m-1, d); };
 const DOW = ['일','월','화','수','목','금','토'];
 const KEY = 'navi-memory-v1';
+const FB_CFG = {"apiKey":"AIzaSyAoXdCQnCc8Ix4ZiUCFyTszoEUdoWNJwdg","authDomain":"amsong-63a43.firebaseapp.com","projectId":"amsong-63a43","storageBucket":"amsong-63a43.firebasestorage.app","messagingSenderId":"1631413470","appId":"1:1631413470:web:0de827f8b1409d54b1ce4f"};
 
 const SETS = {
   '60': {name:'60구절', series:['A','B','C','D','E']},
@@ -826,9 +828,61 @@ if (window.claude?.use) {
     if (snap.exists) { try { merge(JSON.parse(snap.data().s)); applySkin(); refreshAll(); } catch (e) {} }
     cloudOk = true; cloudMsg('클라우드 자동 백업 켜짐 · 기기를 바꿔도 같은 계정으로 이어집니다.'); cloudPush();
   }).catch(() => cloudMsg('클라우드 백업에 연결하지 못했어요. 백업 파일을 저장해 두세요.'));
-} else setTimeout(() => cloudMsg('이 화면에서는 클라우드 백업을 쓸 수 없어요. 백업 파일을 저장해 두세요.'), 0);
+} else if (FB_CFG) fbInit();
+else setTimeout(() => cloudMsg('이 화면에서는 클라우드 백업을 쓸 수 없어요. 백업 파일을 저장해 두세요.'), 0);
+
+/* ---------- Google 로그인 연동 (Firebase) ---------- */
+let fbDoc = null, fbUnsub = null, lastPushS = '';
+const hm = () => new Date().toLocaleTimeString('ko-KR', {hour: '2-digit', minute: '2-digit'});
+function loadJs(u) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); }); }
+function applyRemote(s) {
+  merge(JSON.parse(s));
+  try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+  applySkin();
+  if (!$('#pracV').classList.contains('on')) refreshAll();
+  if (JSON.stringify(st) !== s) { clearTimeout(cloudT); cloudT = setTimeout(cloudPush, 1500); }
+}
+async function fbInit() {
+  const fb = $('#fbB'), off = '구글 계정으로 로그인하면 휴대폰·탭의 기록이 자동으로 맞춰집니다.';
+  $('#fbRow').hidden = false; cloudMsg(off);
+  try {
+    const B = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    await loadJs(B + 'firebase-app-compat.js'); await loadJs(B + 'firebase-auth-compat.js'); await loadJs(B + 'firebase-firestore-compat.js');
+    firebase.initializeApp(FB_CFG);
+    const auth = firebase.auth();
+    fb.onclick = async () => {
+      if (auth.currentUser) { if (fbUnsub) fbUnsub(); fbUnsub = null; fbDoc = null; cloudOk = false; await auth.signOut(); toast('로그아웃했어요. 기록은 이 기기에 남아 있어요.'); return; }
+      const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({prompt: 'select_account'});
+      try { await auth.signInWithPopup(p); }
+      catch (e) { const c = e.code || ''; if (/popup-blocked|operation-not-supported/.test(c)) await auth.signInWithRedirect(p); else if (!/popup-closed|cancelled-popup/.test(c)) cloudMsg('로그인하지 못했어요 (' + (c || e.message) + ')'); }
+    };
+    auth.onAuthStateChanged(async u => {
+      if (!u) { fb.textContent = '구글 계정으로 로그인'; cloudOk = false; cloudMsg(off); return; }
+      fb.textContent = '로그아웃 (' + (u.email || '구글 계정') + ')';
+      cloudMsg('연동하는 중…');
+      fbDoc = firebase.firestore().collection('users').doc(u.uid);
+      try {
+        const snap = await fbDoc.get();
+        if (snap.exists && snap.data().s) applyRemote(snap.data().s);
+        cloudOk = true; await cloudPush();
+        fbUnsub = fbDoc.onSnapshot(sn => {
+          if (!sn.exists || sn.metadata.hasPendingWrites) return;
+          const s = sn.data().s; if (!s || s === lastPushS) return;
+          try { applyRemote(s); cloudMsg('구글 연동 켜짐 · 다른 기기 기록을 받아 왔어요 ' + hm()); } catch (e) {}
+        });
+      } catch (e) { cloudMsg('연동하지 못했어요 (' + (e.code || e.message) + '). 기록은 이 기기에 저장되고 있어요.'); }
+    });
+  } catch (e) { cloudMsg('구글 연동을 준비하지 못했어요. 인터넷 연결을 확인한 뒤 앱을 다시 열어 주세요.'); }
+}
+
 async function cloudPush() {
   if (!cloudOk || pushing) return; pushing = true;
+  if (fbDoc) {
+    const s = JSON.stringify(st);
+    try { lastPushS = s; await fbDoc.set({s, at: Date.now()}); cloudMsg('구글 연동 켜짐 · 마지막 저장 ' + hm()); }
+    catch (e) { cloudMsg('구글 연동 저장에 실패했어요 (' + (e.code || e.message) + '). 기록은 이 기기에 남아 있어요.'); }
+    pushing = false; return;
+  }
   try { await db.doc(`data/users/${uid}/backup`).set({s: JSON.stringify(st), at: Date.now()}); cloudMsg('클라우드 자동 백업 켜짐 · 마지막 저장 ' + new Date().toLocaleTimeString('ko-KR', {hour: '2-digit', minute: '2-digit'})); }
   catch (e) { cloudMsg('클라우드 저장에 실패했어요. 기록은 이 기기에 남아 있어요.'); }
   pushing = false;
