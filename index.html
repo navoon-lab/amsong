@@ -113,6 +113,7 @@ button.w{font:inherit;line-height:inherit;padding:0 3px;margin:1px 0;border:0;cu
 .w.f,.w.v{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
 .w.m{color:var(--ok);text-decoration:underline dotted;text-underline-offset:3px}
 .w.x{color:var(--bad);font-weight:700}
+.w.ins{color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent);text-decoration:line-through;text-decoration-thickness:2px;font-size:.92em}
 .prow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border);font-size:14px}.prow:first-child{border-top:0}.prow span{flex:1}
 .prac{padding:14px 16px 80px}
 .order{font-size:13px;color:var(--muted);margin:10px 0 0;text-align:center}
@@ -700,10 +701,29 @@ function score(c, spoken, live) {
   const pr = st.pron[c.id] || {};
   cls = cls.map((k, i) => { if (k !== 'y') return k; const e = pr[i + '|' + ws[i].n]; if (e && (e.h[spans[i]] || 0) >= 2) { credit[i] = 1; return 'm'; } return k; });
   if (live) { let last = -1; fj.forEach((v, i) => { if (v >= 0) last = i; }); cls = cls.map((k, i) => i > last ? '' : k); }
-  const r = {cls, credit, len, spans, live: !!live, tries: {}, orig: cls.slice()};
+  /* 말씀에 없는 말을 덧붙인 곳: 바로 이웃한 두 말씀 단어 사이에 끼어든 2글자 이상 */
+  const ins = [];
+  if (!live) {
+    const sOwn = new Int32Array(S.length).fill(-1);
+    own.forEach((wi, k) => { if (mj[k] >= 0) sOwn[mj[k]] = wi; });
+    const FILL = /^(어+|음+|아+|으+|그+|저+|에+|흠+|다시|다음|그만)$/;
+    let j = 0;
+    while (j < S.length) {
+      if (sOwn[j] >= 0) { j++; continue; }
+      const a = j; while (j < S.length && sOwn[j] < 0) j++;
+      let p = -1, q = -1;
+      for (let x = a - 1; x >= 0; x--) if (sOwn[x] >= 0) { p = sOwn[x]; break; }
+      if (j < S.length) q = sOwn[j];
+      const txt = S.slice(a, j).join('');
+      if (p < 0 || q !== p + 1 || txt.length < 2 || FILL.test(txt)) continue;
+      if (cls[p] === 'r' || cls[q] === 'r') continue;
+      ins.push({after: p, t: txt, on: true});
+    }
+  }
+  const r = {cls, credit, len, spans, ins, live: !!live, tries: {}, orig: cls.slice()};
   r.acc = accOf(r); return r;
 }
-function accOf(r) { const n = r.len.reduce((a, b) => a + b, 0); return n ? Math.round(r.len.reduce((a, l, i) => a + l * (r.cls[i] === 'x' ? 0 : r.credit[i]), 0) / n * 100) : 0; }
+function accOf(r) { const n = r.len.reduce((a, b) => a + b, 0); if (!n) return 0; const pen = (r.ins || []).reduce((a, x) => a + (x.on ? x.t.length * .5 : 0), 0); return Math.max(0, Math.round((r.len.reduce((a, l, i) => a + l * (r.cls[i] === 'x' ? 0 : r.credit[i]), 0) - pen) / n * 100)); }
 function wordFound(wn, said) {
   if (!wn) return true; if (said.includes(wn)) return true;
   const E = Array.from(wn), {kind} = align(E, Array.from(said)); let e = 0, q = 0;
@@ -723,11 +743,13 @@ function renderPrac() {
     else if (k === 'x' && !res.live) h = `<button class="w x" data-fix="${i}" aria-label="${esc(w.w)}, 두 번 눌러 맞음 처리">${esc(w.w)}</button>`;
     else h = `<span class="w ${k === 'r' ? '' : k}">${esc(w.w)}</span>`;
     html[w.seg].push(h);
+    if (res && !res.live) (res.ins || []).forEach((x, j) => { if (x.on && x.after === i) html[w.seg].push(`<button class="w ins" data-ins="${j}" aria-label="덧붙인 말 ${esc(x.t)}, 잘못 들었으면 두 번 누르기">+${esc(x.t)}</button>`); });
   });
   $('#pcard').innerHTML = `<div class="vtop"><span class="vno">${esc(cardNo(c))}</span><span class="note">${esc(c.sn)}</span></div><div class="vtopic">${html[0].join(' ')}</div><div class="vref">${html[1].join(' ')}</div><div class="vtext">${html[2].join(' ')}</div><div class="vref2">${html[3].join(' ')}</div>`;
   if (res && !res.live) {
     const ok = res.acc >= st.set.thr, ny = res.cls.filter(x => x === 'y').length, nb = res.cls.filter(x => x === 'r').length;
-    const tip = [ny ? `노랑 ${ny}곳은 눌러서 다시 말하기` : '', nb ? `빈칸 ${nb}곳은 눌러서 기억해서 말하기` : '', ny || nb || res.cls.includes('x') ? '제대로 말했는데 틀렸다고 나오면 두 번 누르기' : ''].filter(Boolean).join(' · ');
+    const nIns = (res.ins || []).filter(x => x.on).length;
+    const tip = [nIns ? `덧붙인 말 ${nIns}곳(빨간 취소선)은 맞으면 다시 암송, 잘못 들었으면 두 번 누르기` : '', ny ? `노랑 ${ny}곳은 눌러서 다시 말하기` : '', nb ? `빈칸 ${nb}곳은 눌러서 기억해서 말하기` : '', ny || nb || res.cls.includes('x') ? '제대로 말했는데 틀렸다고 나오면 두 번 누르기' : ''].filter(Boolean).join(' · ');
     $('#score').innerHTML = `<b style="color:${ok?'var(--ok)':'var(--bad)'}">${res.acc}%</b><span>${ok ? (tip ? `통과 점수예요. ${tip}. 확인했으면 복습 완료 체크를 누르세요.` : (isClean(res) ? '완벽합니다!' : '정답을 확인했으면 복습 완료 체크를 누르세요.')) : (tip || '다시 암송해 보세요.')}</span>`;
     $('#passB').disabled = !ok;
   } else if (res && res.live) { $('#score').innerHTML = ''; $('#passB').disabled = true; }
@@ -753,7 +775,7 @@ function grade(text, final) {
   renderPrac();
   if (final) maybeAutoPass();
 }
-const isClean = r => r.cls.every(k => k === 'g' || k === 'm' || k === 'f' || k === 'v' || k === '');
+const isClean = r => r.cls.every(k => k === 'g' || k === 'm' || k === 'f' || k === 'v' || k === '') && !(r.ins || []).some(x => x.on);
 function maybeAutoPass() {
   if (!res || res.live || res.acc < st.set.thr || !isClean(res) || !$('#pracV').classList.contains('on')) return;
   const id = ui.list[ui.idx]; clearTimeout(autoT);
@@ -767,6 +789,7 @@ function pass(manual) {
   if (!manual && res) {
     const fx = res.orig.map((k, i) => k === 'r' && res.cls[i] === 'f' ? ws[i].w : null).filter(Boolean), wr = res.cls.map((k, i) => k === 'x' || k === 'r' ? ws[i].w : null).filter(Boolean);
     if (fx.length) extra.fx = fx; if (wr.length) extra.wr = wr;
+    const ad = (res.ins || []).filter(x => x.on).map(x => x.t); if (ad.length) extra.ad = ad;
   }
   st.logs[t][c.id] = {a: Math.max(a, st.logs[t][c.id]?.a || 0), ts: Date.now(), ...(manual ? {m: 1} : {}), ...extra};
   st.last[c.id] = {a, d: Date.now()};
@@ -782,7 +805,17 @@ function pass(manual) {
 }
 
 /* ---------- 노랑·빈칸 다시 말하기 ---------- */
-let fixing = null, fixTap = null;
+let fixing = null, fixTap = null, insTap = null;
+/* 덧붙인 말 표시를 두 번 누르면: 기계가 잘못 들은 것으로 보고 지움 */
+function dropIns(j) {
+  if (!res || res.live || !res.ins || !res.ins[j] || !res.ins[j].on) return;
+  res.ins[j].on = false; res.acc = accOf(res);
+  toast(`'${res.ins[j].t}' 표시를 지웠어요`);
+  renderPrac();
+  if (!res.ins.some(x => x.on)) $('#heard').textContent = isClean(res) ? '✓ 확인했어요' : '남은 표시를 확인한 뒤 복습 완료 체크를 누르거나 "다음"이라고 하세요.';
+  if (seriesOn) { phase = 'review'; ensureMain(); }
+  maybeAutoPass();
+}
 /* 제대로 말했는데 틀렸다고 표시된 곳: 두 번 누르면 맞음으로 */
 function markOk(i) {
   if (!res || res.live) return;
@@ -975,7 +1008,9 @@ function finishCard() {
   grade(t, true);
   if (res && !(res.acc >= st.set.thr && isClean(res))) {
     phase = 'review';
-    $('#heard').textContent = res.acc >= st.set.thr
+    $('#heard').textContent = (res.ins || []).some(x => x.on)
+      ? '말씀에 없는 말(빨간 취소선)이 있어요. 맞으면 다시 암송을 누르고, 잘못 들었으면 두 번 누르세요.'
+      : res.acc >= st.set.thr
       ? '통과 점수예요. 표시된 곳을 확인하고 고친 뒤, "다음"이라고 하거나 복습 완료 체크를 누르면 넘어가요.'
       : '노랑은 눌러서 다시 말하고, 빈칸은 눌러서 기억해서 말하세요. "다시"라고 하면 처음부터, "다음"이면 건너뛰어요.';
   }
@@ -1150,6 +1185,12 @@ async function cloudPush() {
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.ins !== undefined) {
+    const j = +t.dataset.ins;
+    if (insTap && insTap.j === j && Date.now() - insTap.t < 450) { clearTimeout(insTap.h); insTap = null; dropIns(j); }
+    else { if (insTap) clearTimeout(insTap.h); insTap = {j, t: Date.now(), h: setTimeout(() => { insTap = null; toast('말씀에 없는 말이에요. 맞으면 다시 암송, 잘못 들었으면 두 번 누르세요'); }, 380)}; }
+    return;
+  }
   if (t.dataset.fix !== undefined) {
     const i = +t.dataset.fix;
     if (fixTap && fixTap.i === i && Date.now() - fixTap.t < 450) { clearTimeout(fixTap.h); fixTap = null; markOk(i); }
@@ -1185,7 +1226,7 @@ $('#allB').onclick = () => { const b = $('#allBox'); b.hidden = !b.hidden; $('#a
 $('#calPrev').onclick = () => { ui.calM.setMonth(ui.calM.getMonth()-1); renderCal(); };
 $('#calNext').onclick = () => { ui.calM.setMonth(ui.calM.getMonth()+1); renderCal(); };
 $('#micB').onclick = () => (live || seriesOn || fixing) ? stopMic() : startMic();
-$('#retryB').onclick = () => { resetPrac(); renderPrac(); };
+$('#retryB').onclick = () => { resetPrac(); renderPrac(); if (!live && !seriesOn) startMic(); };
 $('#passB').onclick = () => { if (res && res.acc >= st.set.thr) pass(false); };
 $('#manualB').onclick = () => pass(true);
 $('#prevB').onclick = () => { if (ui.idx > 0) { ui.idx--; resetPrac(); renderPrac(); } };
