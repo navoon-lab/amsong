@@ -264,8 +264,7 @@ button.w{font:inherit;line-height:inherit;padding:0 3px;margin:1px 0;border:0;cu
         <label class="opt" style="border:0"><span style="flex:1">통과 기준 정확도<small>이 점수 이상이면 '복습 완료'를 누를 수 있어요</small></span>
           <select id="thr" style="width:96px"><option value="80">80%</option><option value="85">85%</option><option value="90">90%</option><option value="95">95%</option><option value="100">100%</option></select></label>
       </div>
-        <label class="opt"><span style="flex:1">하루 시작 시간<small>이 시간이 지나면 복습 완료 표시가 모두 풀리고 처음부터 시작해요</small></span><select id="dayS"><option value="0">자정</option><option value="3">새벽 3시</option><option value="4">새벽 4시</option><option value="5">새벽 5시</option></select></label>
-        <div class="btns"><button class="btn" id="resetToday">오늘 복습 표시 처음부터</button></div>
+                <div class="btns"><button class="btn" id="resetToday">오늘 복습 표시 처음부터</button></div>
         <label class="opt" style="border:0"><span style="flex:1">통과 알림음<small>자동으로 복습 완료될 때 '딩' 소리</small></span><input type="checkbox" id="dingC"></label>
       </div>
       <div class="sbox"><h4>내 발음 기억</h4>
@@ -377,8 +376,7 @@ st.pron = st.pron || {};
 fixSkin();
 
 let ui = {set:null, series:null, list:[], idx:0, calM:null, tab:'tHome'};
-const dayStart = () => (st && st.set && st.set.dayStart != null ? st.set.dayStart : 4);
-const today = () => dkey(new Date(Date.now() - dayStart() * 3600000));
+const today = () => dkey(new Date());
 
 function cards() {
   const base = V.map(v => Object.assign({}, v, st.edits[v.id]||{}));
@@ -996,7 +994,7 @@ document.addEventListener('click', () => { if (!wakeLock) syncWake(); }, true);
 function renderSettings() {
   $('#modes').innerHTML = MODES.map((m, i) => `<label class="opt"><input type="radio" name="mode" value="${m.id}" ${st.set.mode===m.id?'checked':''}><span>${i+1}. ${m.t}<small>${m.d}</small></span></label>`).join('');
   $('#thr').value = String(st.set.thr);
-  renderEditCnt(); renderPron(); $('#dingC').checked = st.set.ding !== false; $('#dayS').value = String(dayStart());
+  renderEditCnt(); renderPron(); $('#dingC').checked = st.set.ding !== false;
   $('#skins').innerHTML = SKINS.map(s => `<button class="skin ${st.set.skin===s.id?'on':''}" data-skin="${s.id}" aria-pressed="${st.set.skin===s.id}"><div class="pv"><div style="background:${s.hd};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 64 64" width="26" height="26"><circle cx="32" cy="32" r="24" fill="none" stroke="rgb(255 255 255 / .25)" stroke-width="12"/><circle cx="32" cy="32" r="24" fill="none" stroke="${s.acc}" stroke-width="12" stroke-linecap="round" stroke-dasharray="100 151" transform="rotate(-90 32 32)"/></svg></div><p style="background:${s.body}"></p></div><b>${s.t}</b></button>`).join('');
   $('#oyoList').innerHTML = st.oyo.length ? st.oyo.map(o => `<div class="oyoitem"><span><b>${esc(o.t)}</b> · ${esc(o.ref)}</span><button class="link" data-oyoedit="${esc(o.id)}">편집</button></div>`).join('') : '<p class="note">아직 없습니다.</p>';
 }
@@ -1180,7 +1178,6 @@ $('#oyoAdd').onclick = () => cardForm(null, true);
 $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
 $('#modes').onchange = e => { st.set.mode = e.target.value; save(true); };
 $('#thr').onchange = e => { st.set.thr = +e.target.value; save(true); };
-$('#dayS').onchange = e => { st.set.dayStart = +e.target.value; save(true); shownDay = today(); refreshAll(); toast('하루 시작 시간을 바꿨어요'); };
 $('#resetToday').onclick = () => { if (!confirm('오늘 복습 완료 표시를 모두 풀고 처음부터 시작할까요? 지금까지의 기록은 현황에 그대로 남아요.')) return; st.set.resetAt = Date.now(); save(true); refreshAll(); toast('오늘 복습을 처음부터 시작해요'); };
 $('#dingC').onchange = e => { st.set.ding = e.target.checked; save(true); if (e.target.checked) ding(); };
 $('#dlB').onclick = () => {
