@@ -700,6 +700,10 @@ function score(c, spoken, live) {
   const spans = ws.map((w, i) => S.slice(b[i], i + 1 < ws.length ? Math.max(b[i], b[i + 1]) : S.length).join(''));
   const pr = st.pron[c.id] || {};
   cls = cls.map((k, i) => { if (k !== 'y') return k; const e = pr[i + '|' + ws[i].n]; if (e && (e.h[spans[i]] || 0) >= 2) { credit[i] = 1; return 'm'; } return k; });
+  /* 끝 신호: 이 카드의 끝 장절이 본문 뒤에서 들렸는가 (책 이름 없이 '5장 17절'만 말해도 인정) */
+  const L = ws.length - 1, dg = ws[L].n.replace(/\D/g, ''), Sstr = S.join('');
+  let lastTextJ = -1; ws.forEach((w, i) => { if (w.seg === 2 && fj[i] >= 0) lastTextJ = Math.max(lastTextJ, fj[i]); });
+  const endSig = cls[L] === 'g' || cls[L] === 'm' || (!!dg && lastTextJ >= 0 && Sstr.lastIndexOf(dg) > lastTextJ);
   if (live) { let last = -1; fj.forEach((v, i) => { if (v >= 0) last = i; }); cls = cls.map((k, i) => i > last ? '' : k); }
   /* 말씀에 없는 말을 덧붙인 곳: 바로 이웃한 두 말씀 단어 사이에 끼어든 2글자 이상 */
   const ins = [];
@@ -720,7 +724,7 @@ function score(c, spoken, live) {
       ins.push({after: p, t: txt, on: true});
     }
   }
-  const r = {cls, credit, len, spans, ins, live: !!live, tries: {}, orig: cls.slice()};
+  const r = {cls, credit, len, spans, ins, endSig, live: !!live, tries: {}, orig: cls.slice()};
   r.acc = accOf(r); return r;
 }
 function accOf(r) { const n = r.len.reduce((a, b) => a + b, 0); if (!n) return 0; const pen = (r.ins || []).reduce((a, x) => a + (x.on ? x.t.length * .5 : 0), 0); return Math.max(0, Math.round((r.len.reduce((a, l, i) => a + l * (r.cls[i] === 'x' ? 0 : r.credit[i]), 0) - pen) / n * 100)); }
@@ -741,7 +745,7 @@ function renderPrac() {
     if (k === 'r' && !res.live) h = `<button class="w blank" data-fix="${i}" aria-label="빈칸, 눌러서 기억해서 말하기">${'○'.repeat(Math.max(2, Math.min(6, w.w.length)))}</button>`;
     else if (k === 'y' && !res.live) h = `<button class="w y" data-fix="${i}" aria-label="${esc(w.w)}, 눌러서 다시 말하기">${esc(w.w)}</button>`;
     else if (k === 'x' && !res.live) h = `<button class="w x" data-fix="${i}" aria-label="${esc(w.w)}, 두 번 눌러 맞음 처리">${esc(w.w)}</button>`;
-    else h = `<span class="w ${k === 'r' ? '' : k}">${esc(w.w)}</span>`;
+    else h = `<span class="w ${k}">${esc(w.w)}</span>`;
     html[w.seg].push(h);
     if (res && !res.live) (res.ins || []).forEach((x, j) => { if (x.on && x.after === i) html[w.seg].push(`<button class="w ins" data-ins="${j}" aria-label="덧붙인 말 ${esc(x.t)}, 잘못 들었으면 두 번 누르기">+${esc(x.t)}</button>`); });
   });
@@ -999,8 +1003,7 @@ function onSpeech() {
   if (!t) return;
   grade(t, false);
   clearTimeout(endT);
-  const L = res ? res.cls.length - 1 : -1;
-  if (res && L >= 0 && (res.cls[L] === 'g' || res.cls[L] === 'm')) endT = setTimeout(finishCard, 1300);
+  if (res && res.endSig) endT = setTimeout(finishCard, 1300);
 }
 function finishCard() {
   if (!seriesOn || phase !== 'reciting') return;
