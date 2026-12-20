@@ -107,10 +107,10 @@ h2{font-size:17px;margin:22px 0 8px;font-weight:800;color:var(--strong)}
 .clist .vtext{font-size:16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .w{border-radius:3px;transition:background .2s,color .2s}
 .w.g{color:var(--ok)}.w.r{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent);text-decoration:underline wavy}.w.p{color:var(--part);background:color-mix(in srgb,var(--part) 16%,transparent)}
-button.w{font:inherit;line-height:inherit;padding:0 3px;margin:1px 0;border:0;cursor:pointer;vertical-align:baseline}
+button.w{font:inherit;line-height:inherit;padding:0 3px;margin:1px 0;border:0;cursor:pointer;vertical-align:baseline;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .w.y{color:var(--part);background:color-mix(in srgb,var(--part) 18%,transparent);outline:1.5px dashed var(--part);outline-offset:-1px}
 .w.blank{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent);outline:1.5px dashed var(--bad);outline-offset:-1px;text-decoration:none;letter-spacing:1px}
-.w.f{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.w.f,.w.v{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
 .w.m{color:var(--ok);text-decoration:underline dotted;text-underline-offset:3px}
 .w.x{color:var(--bad);font-weight:700}
 .prow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border);font-size:14px}.prow:first-child{border-top:0}.prow span{flex:1}
@@ -720,14 +720,15 @@ function renderPrac() {
     let h;
     if (k === 'r' && !res.live) h = `<button class="w blank" data-fix="${i}" aria-label="빈칸, 눌러서 기억해서 말하기">${'○'.repeat(Math.max(2, Math.min(6, w.w.length)))}</button>`;
     else if (k === 'y' && !res.live) h = `<button class="w y" data-fix="${i}" aria-label="${esc(w.w)}, 눌러서 다시 말하기">${esc(w.w)}</button>`;
+    else if (k === 'x' && !res.live) h = `<button class="w x" data-fix="${i}" aria-label="${esc(w.w)}, 두 번 눌러 맞음 처리">${esc(w.w)}</button>`;
     else h = `<span class="w ${k === 'r' ? '' : k}">${esc(w.w)}</span>`;
     html[w.seg].push(h);
   });
   $('#pcard').innerHTML = `<div class="vtop"><span class="vno">${esc(cardNo(c))}</span><span class="note">${esc(c.sn)}</span></div><div class="vtopic">${html[0].join(' ')}</div><div class="vref">${html[1].join(' ')}</div><div class="vtext">${html[2].join(' ')}</div><div class="vref2">${html[3].join(' ')}</div>`;
   if (res && !res.live) {
     const ok = res.acc >= st.set.thr, ny = res.cls.filter(x => x === 'y').length, nb = res.cls.filter(x => x === 'r').length;
-    const tip = [ny ? `노랑 ${ny}곳은 눌러서 다시 말하기` : '', nb ? `빈칸 ${nb}곳은 눌러서 기억해서 말하기` : ''].filter(Boolean).join(' · ');
-    $('#score').innerHTML = `<b style="color:${ok?'var(--ok)':'var(--bad)'}">${res.acc}%</b><span>${ok ? (tip ? `통과 점수예요. ${tip}로 확인한 뒤 복습 완료 체크를 누르세요.` : (isClean(res) ? '완벽합니다!' : '정답을 확인했으면 복습 완료 체크를 누르세요.')) : (tip || '다시 암송해 보세요.')}</span>`;
+    const tip = [ny ? `노랑 ${ny}곳은 눌러서 다시 말하기` : '', nb ? `빈칸 ${nb}곳은 눌러서 기억해서 말하기` : '', ny || nb || res.cls.includes('x') ? '제대로 말했는데 틀렸다고 나오면 두 번 누르기' : ''].filter(Boolean).join(' · ');
+    $('#score').innerHTML = `<b style="color:${ok?'var(--ok)':'var(--bad)'}">${res.acc}%</b><span>${ok ? (tip ? `통과 점수예요. ${tip}. 확인했으면 복습 완료 체크를 누르세요.` : (isClean(res) ? '완벽합니다!' : '정답을 확인했으면 복습 완료 체크를 누르세요.')) : (tip || '다시 암송해 보세요.')}</span>`;
     $('#passB').disabled = !ok;
   } else if (res && res.live) { $('#score').innerHTML = ''; $('#passB').disabled = true; }
   else { $('#score').innerHTML = ''; $('#passB').disabled = true; }
@@ -752,7 +753,7 @@ function grade(text, final) {
   renderPrac();
   if (final) maybeAutoPass();
 }
-const isClean = r => r.cls.every(k => k === 'g' || k === 'm' || k === 'f' || k === '');
+const isClean = r => r.cls.every(k => k === 'g' || k === 'm' || k === 'f' || k === 'v' || k === '');
 function maybeAutoPass() {
   if (!res || res.live || res.acc < st.set.thr || !isClean(res) || !$('#pracV').classList.contains('on')) return;
   const id = ui.list[ui.idx]; clearTimeout(autoT);
@@ -781,7 +782,19 @@ function pass(manual) {
 }
 
 /* ---------- 노랑·빈칸 다시 말하기 ---------- */
-let fixing = null;
+let fixing = null, fixTap = null;
+/* 제대로 말했는데 틀렸다고 표시된 곳: 두 번 누르면 맞음으로 */
+function markOk(i) {
+  if (!res || res.live) return;
+  const k = res.cls[i]; if (k !== 'y' && k !== 'r' && k !== 'x') return;
+  const c = byId(ui.list[ui.idx]), w = words(c)[i];
+  if (res.orig[i] === 'y') rememberPron(c, i, w, res.spans[i]);
+  res.cls[i] = 'v'; res.credit[i] = 1; res.acc = accOf(res);
+  toast(`✓ '${w.w}' 맞음으로 바꿨어요`);
+  renderPrac();
+  if (seriesOn) { phase = 'review'; ensureMain(); }
+  maybeAutoPass();
+}
 function fixWord(i) {
   if (!res || res.live || fixing) return;
   const k = res.cls[i]; if (k !== 'y' && k !== 'r') return;
@@ -1137,7 +1150,12 @@ async function cloudPush() {
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.fix !== undefined) { fixWord(+t.dataset.fix); return; }
+  if (t.dataset.fix !== undefined) {
+    const i = +t.dataset.fix;
+    if (fixTap && fixTap.i === i && Date.now() - fixTap.t < 450) { clearTimeout(fixTap.h); fixTap = null; markOk(i); }
+    else { if (fixTap) clearTimeout(fixTap.h); fixTap = {i, t: Date.now(), h: setTimeout(() => { fixTap = null; fixWord(i); }, 380)}; }
+    return;
+  }
   if (t.dataset.pdel) { const [cid, key, h] = t.dataset.pdel.split('\u0001'); const e = st.pron[cid]?.[key]; if (e) { delete e.h[h]; if (!Object.keys(e.h).length) delete st.pron[cid][key]; if (!Object.keys(st.pron[cid]).length) delete st.pron[cid]; save(true); renderPron(); toast('지웠어요'); } return; }
   if (t.dataset.tab) { setTab(t.dataset.tab); return; }
   if (t.id === 'allT') { $('#allB').click(); return; }
