@@ -264,6 +264,8 @@ button.w{font:inherit;line-height:inherit;padding:0 3px;margin:1px 0;border:0;cu
         <label class="opt" style="border:0"><span style="flex:1">통과 기준 정확도<small>이 점수 이상이면 '복습 완료'를 누를 수 있어요</small></span>
           <select id="thr" style="width:96px"><option value="80">80%</option><option value="85">85%</option><option value="90">90%</option><option value="95">95%</option><option value="100">100%</option></select></label>
       </div>
+        <label class="opt"><span style="flex:1">하루 시작 시간<small>이 시간이 지나면 복습 완료 표시가 모두 풀리고 처음부터 시작해요</small></span><select id="dayS"><option value="0">자정</option><option value="3">새벽 3시</option><option value="4">새벽 4시</option><option value="5">새벽 5시</option></select></label>
+        <div class="btns"><button class="btn" id="resetToday">오늘 복습 표시 처음부터</button></div>
         <label class="opt" style="border:0"><span style="flex:1">통과 알림음<small>자동으로 복습 완료될 때 '딩' 소리</small></span><input type="checkbox" id="dingC"></label>
       </div>
       <div class="sbox"><h4>내 발음 기억</h4>
@@ -375,7 +377,8 @@ st.pron = st.pron || {};
 fixSkin();
 
 let ui = {set:null, series:null, list:[], idx:0, calM:null, tab:'tHome'};
-const today = () => dkey(new Date());
+const dayStart = () => (st && st.set && st.set.dayStart != null ? st.set.dayStart : 4);
+const today = () => dkey(new Date(Date.now() - dayStart() * 3600000));
 
 function cards() {
   const base = V.map(v => Object.assign({}, v, st.edits[v.id]||{}));
@@ -393,6 +396,8 @@ function goalIds() {
 }
 function doneOn(d) { return st.logs[d] || {}; }
 function countOn(d) { return Object.keys(doneOn(d)).length; }
+/* 오늘 '복습 완료' 표시용: 새 날이 되거나, 설정에서 '오늘 처음부터'를 누르면 비어 있음 (기록은 그대로) */
+function doneNow() { const o = doneOn(today()), r = st.set.resetAt || 0; if (!r) return o; const x = {}; for (const id in o) if ((o[id].ts || 0) >= r) x[id] = o[id]; return x; }
 
 let cloudT;
 function save(mod) {
@@ -444,10 +449,10 @@ function ring(p, col, sw, fs, line2, ss, label) {
   return `<svg viewBox="0 0 64 64" role="img" aria-label="${esc((line2||'') + ' ' + p + '%')}"><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--hd-track)" stroke-width="${sw}"/>${len > 0 ? `<circle cx="32" cy="32" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/>` : ''}${txt}</svg>`;
 }
 function renderRings() {
-  const now = new Date(), g = goalIds(), n = countOn(today());
+  const now = new Date(), g = goalIds(), n = Object.keys(doneNow()).length;
   let big, cap;
   if (g) {
-    const k = g.filter(id => doneOn(today())[id]).length, p = g.length ? Math.round(k/g.length*100) : 0, left = g.length - k;
+    const k = g.filter(id => doneNow()[id]).length, p = g.length ? Math.round(k/g.length*100) : 0, left = g.length - k;
     big = p >= 100 ? ring(100, RC.g, 5.4, 17, '오늘 완료', 6.5) : ring(p, RC.o, 5.4, 17, g.length ? `${left}구절 남음` : '구절 없음', 6.5);
     cap = `<b>오늘</b> · ${k}/${g.length}`;
   } else {
@@ -470,7 +475,7 @@ function renderHeader() {
 }
 function weakList() { return Object.entries(st.last).filter(([id, o]) => o.a < st.set.thr && byId(id)).sort((a, b) => a[1].a - b[1].a); }
 function nextTarget() {
-  const done = doneOn(today()), g = goalIds();
+  const done = doneNow(), g = goalIds();
   if (g) { const id = g.find(i => !done[i]); if (id) return id; }
   const w = weakList().find(([id]) => !done[id]); if (w) return w[0];
   if (!g) { const c = cards().find(c => !done[c.id]); if (c) return c.id; }
@@ -485,14 +490,14 @@ function renderCont() {
   if (w.length) { $('#weakLine').dataset.card = w[0][0]; $('#weakLine').innerHTML = `다시 볼 카드 <b>${w.length}장</b> · ${w.slice(0, 3).map(([i]) => esc(cardNo(byId(i)))).join(', ')}`; }
 }
 function renderSets() {
-  const done = doneOn(today());
+  const done = doneNow();
   $('#sets').innerHTML = ['60','180','oyo'].map(k => { const ids = cards().filter(c => c.set === k), m = ids.filter(c => done[c.id]).length;
     return `<button class="set ${ui.set===k?'on':''}" data-set="${k}"><b>${SETS[k].name}</b><span>${k==='oyo' && !ids.length ? '구절 추가' : `오늘 ${m}/${ids.length}`}</span></button>`; }).join('');
   renderSeries();
 }
 function renderSeries() {
   if (!ui.set || ui.set === 'oyo') { $('#series').innerHTML = ''; return; }
-  const done = doneOn(today());
+  const done = doneNow();
   $('#series').innerHTML = SETS[ui.set].series.map(s => {
     const l = seriesCards(ui.set, s), m = l.filter(c => done[c.id]).length;
     return `<button class="ser" data-ser="${s}"><span class="k">${ui.set==='60'?s:s}</span><span class="n"><b>${esc(l[0].sn)}</b><small>${l.length}구절 · 오늘 ${m}</small><div class="mini"><i style="width:${l.length?m/l.length*100:0}%"></i></div></span><span aria-hidden="true">›</span></button>`;
@@ -513,7 +518,7 @@ function tileList() {
   return [...recent, ...rest].slice(0, 6);
 }
 function renderTiles() {
-  const done = doneOn(today());
+  const done = doneNow();
   const tl = tileList(), odd = tl.length % 2 === 1;
   $('#allB').hidden = odd;
   $('#tiles').innerHTML = tl.map(([set, s]) => {
@@ -600,14 +605,14 @@ function nextSeries(set, s) {
 function nextBox(set, s) {
   const n = nextSeries(set, s); if (!n) return '';
   const l = seriesCards(n[0], n[1]); if (!l.length) return '';
-  const done = doneOn(today()), d = l.filter(c => done[c.id]).length;
+  const done = doneNow(), d = l.filter(c => done[c.id]).length;
   const name = (n[0] === '60' ? n[1] : '시리즈 ' + n[1]) + '. ' + l[0].sn;
   return `<button class="nextS" data-nexts="${n[0]}|${n[1]}"><div><small>다음 시리즈 (${SETS[n[0]].name} · 오늘 ${d}/${l.length})</small><b>${esc(name)}</b></div><span class="ar" aria-hidden="true">›</span></button>`;
 }
 function goNextSeries(a, b) {
   stopMic();
   if ($('#pracV').classList.contains('on')) {
-    const l = seriesCards(a, b), done = doneOn(today());
+    const l = seriesCards(a, b), done = doneNow();
     ui.set = a; ui.series = b; ui.list = l.map(c => c.id);
     const k = l.findIndex(c => !done[c.id]); ui.idx = k < 0 ? 0 : k;
     resetPrac(); renderPrac(); $('#pracV').scrollTop = 0; window.scrollTo(0, 0);
@@ -616,7 +621,7 @@ function goNextSeries(a, b) {
 }
 function openList(set, s) { ui.set = set; ui.series = s; stack = []; show('listV'); renderList(); }
 function renderList() {
-  const l = seriesCards(ui.set, ui.series), done = doneOn(today());
+  const l = seriesCards(ui.set, ui.series), done = doneNow();
   ui.list = l.map(c => c.id);
   const head = ui.set === 'oyo' ? '내가 만든 암송구절' : `${ui.set==='60'?ui.series:'시리즈 '+ui.series}. ${l[0]?.sn||''}`;
   $('#listT').innerHTML = `${esc(head)}<small>${SETS[ui.set].name} · 오늘 ${l.filter(c=>done[c.id]).length}/${l.length}</small>`;
@@ -709,7 +714,7 @@ function wordFound(wn, said) {
 }
 function renderPrac() {
   const c = byId(ui.list[ui.idx]); if (!c) return;
-  const done = doneOn(today())[c.id];
+  const done = doneNow()[c.id];
   $('#pracT').innerHTML = `${esc(cardNo(c))} ${esc(c.t)}<small>${esc(c.sn)} · ${ui.idx+1}/${ui.list.length}${done ? ' · ✓ 오늘 복습함' : ''}</small>`;
   const ws = words(c), html = [[], [], [], []];
   ws.forEach((w, i) => {
@@ -769,7 +774,7 @@ function pass(manual) {
   save();
   if (ui.idx < ui.list.length - 1) { toast(`✓ ${cardNo(c)} 복습 완료`); ui.idx++; resetPrac(); renderPrac(); if (seriesOn) ensureMain(); return; }
   stopMic(); resetPrac(); renderPrac();
-  const left = ui.list.filter(id => !st.logs[t][id]).length;
+  const dn = doneNow(), left = ui.list.filter(id => !dn[id]).length;
   $('#score').innerHTML = left
     ? `<b style="color:var(--ok)">✓</b><span>${esc(cardNo(c))} 복습 완료! 이 시리즈에 아직 복습하지 않은 카드가 ${left}장 있어요.</span>`
     : `<b style="color:var(--ok)">✓</b><span>${esc(cardNo(c))} 복습 완료! 이 시리즈를 모두 마쳤어요. 아래에서 다음 시리즈로 넘어가세요.</span>`;
@@ -991,7 +996,7 @@ document.addEventListener('click', () => { if (!wakeLock) syncWake(); }, true);
 function renderSettings() {
   $('#modes').innerHTML = MODES.map((m, i) => `<label class="opt"><input type="radio" name="mode" value="${m.id}" ${st.set.mode===m.id?'checked':''}><span>${i+1}. ${m.t}<small>${m.d}</small></span></label>`).join('');
   $('#thr').value = String(st.set.thr);
-  renderEditCnt(); renderPron(); $('#dingC').checked = st.set.ding !== false;
+  renderEditCnt(); renderPron(); $('#dingC').checked = st.set.ding !== false; $('#dayS').value = String(dayStart());
   $('#skins').innerHTML = SKINS.map(s => `<button class="skin ${st.set.skin===s.id?'on':''}" data-skin="${s.id}" aria-pressed="${st.set.skin===s.id}"><div class="pv"><div style="background:${s.hd};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 64 64" width="26" height="26"><circle cx="32" cy="32" r="24" fill="none" stroke="rgb(255 255 255 / .25)" stroke-width="12"/><circle cx="32" cy="32" r="24" fill="none" stroke="${s.acc}" stroke-width="12" stroke-linecap="round" stroke-dasharray="100 151" transform="rotate(-90 32 32)"/></svg></div><p style="background:${s.body}"></p></div><b>${s.t}</b></button>`).join('');
   $('#oyoList').innerHTML = st.oyo.length ? st.oyo.map(o => `<div class="oyoitem"><span><b>${esc(o.t)}</b> · ${esc(o.ref)}</span><button class="link" data-oyoedit="${esc(o.id)}">편집</button></div>`).join('') : '<p class="note">아직 없습니다.</p>';
 }
@@ -1175,6 +1180,8 @@ $('#oyoAdd').onclick = () => cardForm(null, true);
 $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
 $('#modes').onchange = e => { st.set.mode = e.target.value; save(true); };
 $('#thr').onchange = e => { st.set.thr = +e.target.value; save(true); };
+$('#dayS').onchange = e => { st.set.dayStart = +e.target.value; save(true); shownDay = today(); refreshAll(); toast('하루 시작 시간을 바꿨어요'); };
+$('#resetToday').onclick = () => { if (!confirm('오늘 복습 완료 표시를 모두 풀고 처음부터 시작할까요? 지금까지의 기록은 현황에 그대로 남아요.')) return; st.set.resetAt = Date.now(); save(true); refreshAll(); toast('오늘 복습을 처음부터 시작해요'); };
 $('#dingC').onchange = e => { st.set.ding = e.target.checked; save(true); if (e.target.checked) ding(); };
 $('#dlB').onclick = () => {
   const name = `성경암송기록-${today()}.json`, data = backupText();
