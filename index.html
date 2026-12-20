@@ -107,6 +107,13 @@ h2{font-size:17px;margin:22px 0 8px;font-weight:800;color:var(--strong)}
 .clist .vtext{font-size:16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .w{border-radius:3px;transition:background .2s,color .2s}
 .w.g{color:var(--ok)}.w.r{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent);text-decoration:underline wavy}.w.p{color:var(--part);background:color-mix(in srgb,var(--part) 16%,transparent)}
+button.w{font:inherit;line-height:inherit;padding:0 3px;margin:1px 0;border:0;cursor:pointer;vertical-align:baseline}
+.w.y{color:var(--part);background:color-mix(in srgb,var(--part) 18%,transparent);outline:1.5px dashed var(--part);outline-offset:-1px}
+.w.blank{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent);outline:1.5px dashed var(--bad);outline-offset:-1px;text-decoration:none;letter-spacing:1px}
+.w.f{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.w.m{color:var(--ok);text-decoration:underline dotted;text-underline-offset:3px}
+.w.x{color:var(--bad);font-weight:700}
+.prow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border);font-size:14px}.prow:first-child{border-top:0}.prow span{flex:1}
 .prac{padding:14px 16px 80px}
 .order{font-size:13px;color:var(--muted);margin:10px 0 0;text-align:center}
 .mic{display:flex;justify-content:center;margin:18px 0 8px}
@@ -117,7 +124,7 @@ h2{font-size:17px;margin:22px 0 8px;font-weight:800;color:var(--strong)}
 @media (prefers-reduced-motion:reduce){.micb.live{animation:none;outline:4px solid var(--primary)}}
 .heard{min-height:48px;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--muted)}
 .score{display:flex;align-items:baseline;gap:10px;margin:14px 0 6px}
-.score b{font-size:40px;font-weight:800;line-height:1}
+.score b{font-size:40px;font-weight:800;line-height:1;flex:none}.score span{min-width:0}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .btn{min-height:48px;padding:0 18px;border-radius:12px;background:var(--soft);border:1px solid var(--border);font-weight:700;flex:1;color:var(--strong)}
 .btn.pri{background:var(--primary);color:var(--on-primary);border:0}
@@ -257,6 +264,12 @@ h2{font-size:17px;margin:22px 0 8px;font-weight:800;color:var(--strong)}
         <label class="opt" style="border:0"><span style="flex:1">통과 기준 정확도<small>이 점수 이상이면 '복습 완료'를 누를 수 있어요</small></span>
           <select id="thr" style="width:96px"><option value="80">80%</option><option value="85">85%</option><option value="90">90%</option><option value="95">95%</option><option value="100">100%</option></select></label>
       </div>
+        <label class="opt" style="border:0"><span style="flex:1">통과 알림음<small>자동으로 복습 완료될 때 '딩' 소리</small></span><input type="checkbox" id="dingC"></label>
+      </div>
+      <div class="sbox"><h4>내 발음 기억</h4>
+        <p class="note">기계가 늘 잘못 알아듣는 내 발음을 노랑 다시 말하기로 2번 확인하면, 다음부터 그 카드 그 자리에서는 자동으로 맞게 칩니다.</p>
+        <div id="pronList"></div>
+      </div>
       <div class="sbox"><h4>2. 디자인</h4><div class="skins" id="skins"></div></div>
       <div class="sbox"><h4>3. 기록 백업</h4>
         <p class="note" id="cloudSt">클라우드 자동 백업 확인 중…</p>
@@ -354,10 +367,11 @@ const SKINS = [
   {id:'forest', t:'숲', hd:'#1E4D3C', body:'#ECF1EC', acc:'#F3D57A'}
 ];
 
-let st = {logs:{}, last:{}, edits:{}, oyo:[], set:{mode:'free', skin:'classic', thr:90}, mt:0};
+let st = {logs:{}, last:{}, edits:{}, oyo:[], pron:{}, set:{mode:'free', skin:'classic', thr:90, ding:true}, mt:0};
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) st = Object.assign(st, s, {set:Object.assign(st.set, s.set||{})}); } catch(e) {}
 const OLDT = {"60-B-1":{"ref":"로마서 3:23","t":"모든 사람이 죄를 지었음"},"60-B-2":{"ref":"이사야 53:6","t":"모든 사람이 죄를 지었음"},"60-B-5":{"ref":"로마서 5:8","t":"그리스도께서 형벌을 받으심"},"60-B-6":{"ref":"베드로전서 3:18","t":"그리스도께서 형벌을 받으심"},"60-B-7":{"ref":"에베소서 2:8-9","t":"구원은 행위로 되지 않음"},"60-B-8":{"ref":"디도서 3:5","t":"구원은 행위로 되지 않음"},"60-B-9":{"ref":"요한복음 1:12","t":"그리스도를 영접해야 함"},"60-B-10":{"ref":"요한계시록 3:20","t":"그리스도를 영접해야 함"},"60-C-1":{"ref":"고린도전서 3:16","t":"하나님의 성령"},"60-C-2":{"ref":"고린도전서 2:12","t":"하나님의 성령"},"60-C-3":{"ref":"이사야 41:10","t":"하나님의 능력"},"60-C-4":{"ref":"빌립보서 4:13","t":"하나님의 능력"},"60-C-5":{"ref":"예레미야애가 3:22-23","t":"하나님의 신실하심"},"60-C-6":{"ref":"민수기 23:19","t":"하나님의 신실하심"},"60-C-7":{"ref":"이사야 26:3","t":"하나님의 평안"},"60-C-8":{"ref":"베드로전서 5:7","t":"하나님의 평안"},"60-C-9":{"ref":"로마서 8:32","t":"하나님의 공급하심"},"60-C-10":{"ref":"빌립보서 4:19","t":"하나님의 공급하심"},"60-C-11":{"ref":"고린도전서 10:13","t":"시험을 이기는 힘"},"60-C-12":{"ref":"히브리서 2:18","t":"시험을 이기는 힘"},"60-D-1":{"ref":"마태복음 6:33","t":"그리스도를 첫째로"},"60-D-2":{"ref":"누가복음 9:23","t":"그리스도를 첫째로"},"60-D-3":{"ref":"요한일서 2:15-16","t":"세상을 따르지 말라"},"60-D-4":{"ref":"로마서 12:2","t":"세상을 따르지 말라"},"60-D-5":{"ref":"고린도전서 15:58","t":"흔들리지 말라"},"60-D-6":{"ref":"히브리서 12:3","t":"흔들리지 말라"},"60-D-7":{"ref":"마가복음 10:45","t":"남을 섬기라"},"60-D-8":{"ref":"고린도후서 4:5","t":"남을 섬기라"},"60-D-9":{"ref":"잠언 3:9-10","t":"드리는 생활"},"60-D-10":{"ref":"고린도후서 9:6-7","t":"드리는 생활"}};
 const fixSkin = () => { if (!SKINS.some(s => s.id === st.set.skin)) st.set.skin = 'classic'; for (const id in OLDT) { const e = st.edits[id], v = V.find(b => b.id === id); if (!e || !v) continue; if (e.ref === OLDT[id].ref && e.t === OLDT[id].t) { if (v.ref !== e.ref) delete st.edits[id]; else e.t = v.t; } } for (const id in st.edits) { const v = V.find(b => b.id === id), e = st.edits[id]; if (v && e && e.x === v.x && e.t === v.t && e.ref === v.ref) delete st.edits[id]; } };
+st.pron = st.pron || {};
 fixSkin();
 
 let ui = {set:null, series:null, list:[], idx:0, calM:null, tab:'tHome'};
@@ -573,7 +587,7 @@ function setTab(id) {
 }
 let stack = [];
 function show(id) { document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id)); if (id) stack.push(id); }
-function back() { stopMic(); stack.pop(); const p = stack.pop(); if (p) show(p); else { show(null); setTab(ui.tab); } if (p === 'listV') renderList(); }
+function back() { stopMic(); heardFinal = ''; heardPart = ''; stack.pop(); const p = stack.pop(); if (p) show(p); else { show(null); setTab(ui.tab); } if (p === 'listV') renderList(); }
 
 function nextSeries(set, s) {
   if (set === 'oyo') return null;
@@ -624,9 +638,21 @@ let res = null, heardFinal = '', heardPart = '';
 function segsOf(c) { return [[c.t, 'topic'], [c.ref, 'ref'], [c.x, 'text'], [c.ref, 'ref2']]; }
 const KN = {'일':1,'이':2,'삼':3,'사':4,'오':5,'육':6,'륙':6,'칠':7,'팔':8,'구':9};
 function koNum(s) { let t = 0, cur = 0; for (const ch of s) { if (KN[ch]) cur = KN[ch]; else if (ch === '십') { t += (cur||1)*10; cur = 0; } else if (ch === '백') { t += (cur||1)*100; cur = 0; } } return t + cur; }
+const BOOKS = [['창세기','창'],['출애굽기','출'],['레위기','레'],['민수기','민'],['신명기','신'],['여호수아','수'],['사사기','삿'],['룻기','룻'],['사무엘상','삼상'],['사무엘하','삼하'],['열왕기상','왕상'],['열왕기하','왕하'],['역대상','대상'],['역대하','대하'],['에스라','스'],['느헤미야','느'],['에스더','에'],['욥기','욥'],['시편','시'],['잠언','잠'],['전도서','전'],['아가','아'],['이사야','사'],['예레미야애가','애'],['예레미야','렘'],['에스겔','겔'],['다니엘','단'],['호세아','호'],['요엘','욜'],['아모스','암'],['오바댜','옵'],['요나','욘'],['미가','미'],['나훔','나'],['하박국','합'],['스바냐','습'],['학개','학'],['스가랴','슥'],['말라기','말'],['마태복음','마'],['마가복음','막'],['누가복음','눅'],['요한복음','요'],['사도행전','행'],['로마서','롬'],['고린도전서','고전'],['고린도후서','고후'],['갈라디아서','갈'],['에베소서','엡'],['빌립보서','빌'],['골로새서','골'],['데살로니가전서','살전'],['데살로니가후서','살후'],['디모데전서','딤전'],['디모데후서','딤후'],['디도서','딛'],['빌레몬서','몬'],['히브리서','히'],['야고보서','약'],['베드로전서','벧전'],['베드로후서','벧후'],['요한일서','요일'],['요한이서','요이'],['요한삼서','요삼'],['유다서','유'],['요한계시록','계']];
+const BOOK_MAP = Object.fromEntries(BOOKS);
+const BOOK_RE = new RegExp(BOOKS.map(b => b[0]).sort((a, b) => b.length - a.length).join('|'), 'g');
+const KNUM = '[일이삼사오육륙칠팔구십백]+';
+const RE_KUNIT = new RegExp('(' + KNUM + ')\\s*(장|절)', 'g');
+const RE_KOF = new RegExp('(' + KNUM + ')\\s*의\\s*(' + KNUM + ')(?=\\s*절|\\s|$)', 'g');
 function norm(s) {
-  return String(s).replace(/([일이삼사오육륙칠팔구십백]+)\s*(장|절)/g, (m, n, u) => koNum(n) + u)
-    .replace(/(\d)\s*[장절]/g, '$1').replace(/[^가-힣0-9a-zA-Z]/g, '');
+  return String(s)
+    .replace(RE_KUNIT, (m, n, u) => koNum(n) + u)
+    .replace(RE_KOF, (m, a, b) => koNum(a) + ':' + koNum(b))
+    .replace(/(\d)\s*의\s*(?=\d)/g, '$1:')
+    .replace(/(\d)\s*[장절]/g, '$1')
+    .replace(/(\d)\s*(?:에서|부터|까지|하고|과|와|및|[~∼,\-])\s*(?=\d)/g, '$1')
+    .replace(/[^가-힣0-9a-zA-Z]/g, '')
+    .replace(BOOK_RE, m => BOOK_MAP[m]);
 }
 function words(c) {
   const out = [];
@@ -636,56 +662,112 @@ function words(c) {
   });
   return out;
 }
-function score(c, spoken) {
+/* 한글 자모 비교: 같으면 4점, 초성·중성·종성 중 하나만 다르면 3점(너그러운 채점) */
+function jamo(ch) { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c <= 11171 ? [Math.floor(c / 588), Math.floor(c % 588 / 28), c % 28] : null; }
+function align(E, S) {
+  const n = E.length, m = S.length, W = m + 1, T = new Uint16Array((n + 1) * W);
+  const EJ = E.map(jamo), SJ = S.map(jamo);
+  const sim = (i, j) => { if (E[i] === S[j]) return 4; const x = EJ[i], y = SJ[j]; return x && y && (x[0] !== y[0]) + (x[1] !== y[1]) + (x[2] !== y[2]) <= 1 ? 3 : 0; };
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) {
+    let v = Math.max(T[(i + 1) * W + j], T[i * W + j + 1]); const s = sim(i, j);
+    if (s && s + T[(i + 1) * W + j + 1] > v) v = s + T[(i + 1) * W + j + 1];
+    T[i * W + j] = v;
+  }
+  const kind = new Uint8Array(n), mj = new Int32Array(n).fill(-1);
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    const s = sim(i, j);
+    if (s && T[i * W + j] === s + T[(i + 1) * W + j + 1]) { kind[i] = s === 4 ? 2 : 1; mj[i] = j; i++; j++; }
+    else if (T[(i + 1) * W + j] >= T[i * W + j + 1]) i++; else j++;
+  }
+  return {kind, mj};
+}
+function score(c, spoken, live) {
   const ws = words(c), E = [], own = [];
   ws.forEach((w, i) => { for (const ch of w.n) { E.push(ch); own.push(i); } });
-  const S = Array.from(norm(spoken)), n = E.length, m = S.length;
-  const hit = new Uint8Array(n);
-  if (m) {
-    const W = m + 1, T = new Uint16Array((n+1)*W);
-    for (let i = n-1; i >= 0; i--) for (let j = m-1; j >= 0; j--)
-      T[i*W+j] = E[i] === S[j] ? T[(i+1)*W+j+1] + 1 : Math.max(T[(i+1)*W+j], T[i*W+j+1]);
-    let i = 0, j = 0;
-    while (i < n && j < m) { if (E[i] === S[j]) { hit[i] = 1; i++; j++; } else if (T[(i+1)*W+j] >= T[i*W+j+1]) i++; else j++; }
-  }
-  const got = new Array(ws.length).fill(0), len = ws.map(w => w.n.length);
-  own.forEach((wi, k) => { if (hit[k]) got[wi]++; });
-  const cls = ws.map((w, i) => !len[i] ? 'g' : got[i]/len[i] >= .8 ? 'g' : got[i]/len[i] >= .4 ? 'p' : 'r');
-  const acc = n ? Math.round(hit.reduce((a, b) => a + b, 0) / n * 100) : 0;
-  return {cls, acc};
+  const S = Array.from(norm(spoken)), {kind, mj} = align(E, S);
+  const len = ws.map(w => w.n.length), ex = new Array(ws.length).fill(0), nr = new Array(ws.length).fill(0), fj = new Array(ws.length).fill(-1);
+  own.forEach((wi, k) => { if (kind[k] === 2) ex[wi]++; else if (kind[k] === 1) nr[wi]++; if (mj[k] >= 0 && fj[wi] < 0) fj[wi] = mj[k]; });
+  const credit = ws.map((w, i) => !len[i] ? 1 : Math.min(1, (ex[i] + nr[i] * (ex[i] || len[i] === 1 ? 1 : .5)) / len[i]));
+  let cls = credit.map(r => r >= .8 ? 'g' : r >= .4 ? 'y' : 'r');
+  /* 단어마다 기계가 들은 부분(내 발음 기억용) */
+  const b = []; let prevEnd = 0;
+  for (let i = 0; i < ws.length; i++) { b[i] = fj[i] >= 0 ? Math.max(fj[i], prevEnd) : prevEnd; own.forEach((wi, k) => { if (wi === i && mj[k] >= 0) prevEnd = Math.max(prevEnd, mj[k] + 1); }); }
+  const spans = ws.map((w, i) => S.slice(b[i], i + 1 < ws.length ? Math.max(b[i], b[i + 1]) : S.length).join(''));
+  const pr = st.pron[c.id] || {};
+  cls = cls.map((k, i) => { if (k !== 'y') return k; const e = pr[i + '|' + ws[i].n]; if (e && (e.h[spans[i]] || 0) >= 2) { credit[i] = 1; return 'm'; } return k; });
+  if (live) { let last = -1; fj.forEach((v, i) => { if (v >= 0) last = i; }); cls = cls.map((k, i) => i > last ? '' : k); }
+  const r = {cls, credit, len, spans, live: !!live, tries: {}, orig: cls.slice()};
+  r.acc = accOf(r); return r;
+}
+function accOf(r) { const n = r.len.reduce((a, b) => a + b, 0); return n ? Math.round(r.len.reduce((a, l, i) => a + l * (r.cls[i] === 'x' ? 0 : r.credit[i]), 0) / n * 100) : 0; }
+function wordFound(wn, said) {
+  if (!wn) return true; if (said.includes(wn)) return true;
+  const E = Array.from(wn), {kind} = align(E, Array.from(said)); let e = 0, q = 0;
+  kind.forEach(k => { if (k === 2) e++; else if (k === 1) q++; });
+  return e > 0 && (e + q) / E.length >= .8;
 }
 function renderPrac() {
   const c = byId(ui.list[ui.idx]); if (!c) return;
   const done = doneOn(today())[c.id];
   $('#pracT').innerHTML = `${esc(cardNo(c))} ${esc(c.t)}<small>${esc(c.sn)} · ${ui.idx+1}/${ui.list.length}${done ? ' · ✓ 오늘 복습함' : ''}</small>`;
   const ws = words(c), html = [[], [], [], []];
-  ws.forEach((w, i) => html[w.seg].push(`<span class="w ${res ? res.cls[i] : ''}">${esc(w.w)}</span>`));
+  ws.forEach((w, i) => {
+    const k = res ? res.cls[i] : '';
+    let h;
+    if (k === 'r' && !res.live) h = `<button class="w blank" data-fix="${i}" aria-label="빈칸, 눌러서 기억해서 말하기">${'○'.repeat(Math.max(2, Math.min(6, w.w.length)))}</button>`;
+    else if (k === 'y' && !res.live) h = `<button class="w y" data-fix="${i}" aria-label="${esc(w.w)}, 눌러서 다시 말하기">${esc(w.w)}</button>`;
+    else h = `<span class="w ${k === 'r' ? '' : k}">${esc(w.w)}</span>`;
+    html[w.seg].push(h);
+  });
   $('#pcard').innerHTML = `<div class="vtop"><span class="vno">${esc(cardNo(c))}</span><span class="note">${esc(c.sn)}</span></div><div class="vtopic">${html[0].join(' ')}</div><div class="vref">${html[1].join(' ')}</div><div class="vtext">${html[2].join(' ')}</div><div class="vref2">${html[3].join(' ')}</div>`;
-  if (res) {
-    const ok = res.acc >= st.set.thr, red = res.cls.filter(x => x === 'r').length;
-    $('#score').innerHTML = `<b style="color:${ok?'var(--ok)':'var(--bad)'}">${res.acc}%</b><span>${ok ? (red ? `통과! 다만 빨간 부분 ${red}곳을 한 번 더 확인하세요.` : '완벽합니다! 복습 완료를 체크하세요.') : `틀리거나 빠진 부분 ${red}곳 · 빨간 글자를 확인하고 다시 암송하세요.`}</span>`;
+  if (res && !res.live) {
+    const ok = res.acc >= st.set.thr, ny = res.cls.filter(x => x === 'y').length, nb = res.cls.filter(x => x === 'r').length;
+    const tip = [ny ? `노랑 ${ny}곳은 눌러서 다시 말하기` : '', nb ? `빈칸 ${nb}곳은 눌러서 기억해서 말하기` : ''].filter(Boolean).join(' · ');
+    $('#score').innerHTML = `<b style="color:${ok?'var(--ok)':'var(--bad)'}">${res.acc}%</b><span>${ok ? (tip ? `통과! ${tip}도 해 보세요.` : '완벽합니다!') : (tip || '다시 암송해 보세요.')}</span>`;
     $('#passB').disabled = !ok;
-  } else { $('#score').innerHTML = ''; $('#passB').disabled = true; }
+  } else if (res && res.live) { $('#score').innerHTML = ''; $('#passB').disabled = true; }
+  else { $('#score').innerHTML = ''; $('#passB').disabled = true; }
   $('#passB').textContent = done && !res ? '✓ 오늘 복습 완료됨' : '복습 완료 체크';
   $('#prevB').disabled = ui.idx === 0; $('#nextB').disabled = ui.idx >= ui.list.length - 1;
   $('#nextSBox').innerHTML = ui.idx >= ui.list.length - 1 ? nextBox(c.set, c.s) : '';
 }
-function resetPrac() { stopMic(); if (rec) rec.onresult = null; res = null; heardFinal = ''; heardPart = ''; $('#heard').textContent = '마이크를 누르고 암송하세요. 다 끝나면 다시 눌러 멈춥니다.'; }
+const idleMsg = () => window.claude?.use ? '마이크를 누르고 암송하세요. 다 끝나면 다시 눌러 멈춥니다.' : '마이크를 한 번 누르면 시리즈 끝까지 들어요. 통과하면 다음 카드로 넘어가요.';
+function resetPrac() {
+  clearTimeout(endT);
+  if (seriesOn) { cut = lastLen; srBase = ''; phase = 'reciting'; }
+  else { stopMic(); if (rec) rec.onresult = null; }
+  res = null; heardFinal = ''; heardPart = ''; autoT && clearTimeout(autoT);
+  const c = byId(ui.list[ui.idx]); if (c) expN = norm(segsOf(c).map(s => s[0]).join(' '));
+  $('#heard').textContent = seriesOn ? '듣고 있어요… 이 카드를 암송하세요' : idleMsg();
+}
+let autoT = null;
 function grade(text, final) {
   const c = byId(ui.list[ui.idx]); if (!c || !text.trim()) return;
-  res = score(c, text);
+  res = score(c, text, !final);
   if (final) { st.last[c.id] = {a: res.acc, d: Date.now()}; save(); }
   renderPrac();
+  if (final) maybeAutoPass();
+}
+function maybeAutoPass() {
+  if (!res || res.live || res.acc < st.set.thr || !$('#pracV').classList.contains('on')) return;
+  const id = ui.list[ui.idx]; clearTimeout(autoT);
+  autoT = setTimeout(() => { if (res && !res.live && ui.list[ui.idx] === id && res.acc >= st.set.thr) { ding(); pass(false); } }, 700);
 }
 function pass(manual) {
   const c = byId(ui.list[ui.idx]); if (!c) return;
+  clearTimeout(autoT);
   const t = today(); st.logs[t] = st.logs[t] || {};
-  const a = manual ? 100 : res.acc;
-  st.logs[t][c.id] = {a: Math.max(a, st.logs[t][c.id]?.a || 0), ts: Date.now(), ...(manual ? {m: 1} : {})};
+  const a = manual ? 100 : res.acc, ws = words(c), extra = {};
+  if (!manual && res) {
+    const fx = res.orig.map((k, i) => k === 'r' && res.cls[i] === 'f' ? ws[i].w : null).filter(Boolean), wr = res.cls.map((k, i) => k === 'x' || k === 'r' ? ws[i].w : null).filter(Boolean);
+    if (fx.length) extra.fx = fx; if (wr.length) extra.wr = wr;
+  }
+  st.logs[t][c.id] = {a: Math.max(a, st.logs[t][c.id]?.a || 0), ts: Date.now(), ...(manual ? {m: 1} : {}), ...extra};
   st.last[c.id] = {a, d: Date.now()};
   save();
-  if (ui.idx < ui.list.length - 1) { toast(`✓ ${cardNo(c)} 복습 완료`); ui.idx++; resetPrac(); renderPrac(); return; }
-  resetPrac(); renderPrac();
+  if (ui.idx < ui.list.length - 1) { toast(`✓ ${cardNo(c)} 복습 완료`); ui.idx++; resetPrac(); renderPrac(); if (seriesOn) ensureMain(); return; }
+  stopMic(); resetPrac(); renderPrac();
   const left = ui.list.filter(id => !st.logs[t][id]).length;
   $('#score').innerHTML = left
     ? `<b style="color:var(--ok)">✓</b><span>${esc(cardNo(c))} 복습 완료! 이 시리즈에 아직 복습하지 않은 카드가 ${left}장 있어요.</span>`
@@ -694,33 +776,118 @@ function pass(manual) {
   const nb = $('#nextSBox .nextS'); if (nb) setTimeout(() => nb.scrollIntoView({behavior: 'smooth', block: 'center'}), 150);
 }
 
+/* ---------- 노랑·빈칸 다시 말하기 ---------- */
+let fixing = null;
+function fixWord(i) {
+  if (!res || res.live || fixing) return;
+  const k = res.cls[i]; if (k !== 'y' && k !== 'r') return;
+  const c = byId(ui.list[ui.idx]), ws = words(c);
+  clearTimeout(endT); pauseMain();
+  const lo = Math.max(0, i - 1), hi = Math.min(ws.length - 1, i + 1);
+  fixing = {i, id: c.id};
+  const shown = ws.slice(lo, hi + 1).map((w, d) => lo + d === i && k === 'r' ? '○○' : w.w).join(' ');
+  $('#heard').textContent = `🎤 「${shown}」 부분을 말하세요`;
+  listenOnce(alts => finishFix(alts));
+}
+function finishFix(alts) {
+  const f = fixing; fixing = null;
+  if (!f || !res || ui.list[ui.idx] !== f.id) return;
+  const c = byId(f.id), ws = words(c), w = ws[f.i], wasR = res.orig[f.i] === 'r';
+  const ok = alts.some(a => wordFound(w.n, norm(a)));
+  res.tries[f.i] = (res.tries[f.i] || 0) + 1;
+  if (ok) {
+    res.cls[f.i] = 'f'; res.credit[f.i] = 1;
+    if (!wasR) rememberPron(c, f.i, w, res.spans[f.i]);
+    toast(`✓ ${w.w} 맞아요`);
+  } else if (wasR && res.tries[f.i] >= 2) { res.cls[f.i] = 'x'; toast(`정답: '${w.w}' · 틀린 곳으로 기록해요`); }
+  else toast(alts.length ? `'${w.w}'로 듣지 못했어요. 다시 눌러 말해 보세요.` : '소리를 듣지 못했어요. 다시 눌러 말해 보세요.');
+  res.acc = accOf(res); renderPrac();
+  $('#heard').textContent = alts.length ? '들은 말: ' + alts[0] : '…';
+  if (res.acc >= st.set.thr) maybeAutoPass();
+  else if (seriesOn) { phase = 'review'; ensureMain(); }
+}
+function rememberPron(c, i, w, heard) {
+  if (!heard || heard === w.n) return;
+  const key = i + '|' + w.n, card = st.pron[c.id] = st.pron[c.id] || {}, e = card[key] = card[key] || {w: w.w, h: {}};
+  e.h[heard] = (e.h[heard] || 0) + 1; save(true);
+  if (e.h[heard] === 2) setTimeout(() => toast(`내 발음을 기억했어요: '${heard}' → '${w.w}'`), 900);
+}
+
 /* ---------- speech ---------- */
-let dict = null, rec = null, live = false;
+let dict = null, rec = null, live = false, onceRec = null, onceCb = null, skipIdle = false;
+let seriesOn = false, phase = 'reciting', endT = null, cut = 0, lastLen = 0, lastCmd = {k: '', t: 0};
 if (window.claude?.use) {
   window.claude.use('dictation').then(d => {
     if (!d) return; dict = d;
-    d.onPartial(({text}) => { heardPart = text; showHeard(false); });
-    d.onFinal(({text}) => { heardFinal += (heardFinal ? ' ' : '') + text; heardPart = ''; showHeard(false); });
-    d.onState(({state}) => { setLive(state === 'listening'); if (state === 'idle') showHeard(true); });
+    d.onPartial(({text}) => { if (onceCb) return; heardPart = text; showHeard(false); });
+    d.onFinal(({text}) => {
+      if (onceCb) { const cb = onceCb; onceCb = null; skipIdle = true; dict.stop().catch(() => {}); setLive(false); cb(text ? [text] : []); return; }
+      heardFinal += (heardFinal ? ' ' : '') + text; heardPart = ''; showHeard(false);
+    });
+    d.onState(({state}) => {
+      setLive(state === 'listening');
+      if (state !== 'idle') return;
+      if (skipIdle) { skipIdle = false; return; }
+      if (onceCb) { const cb = onceCb; onceCb = null; cb([]); return; }
+      showHeard(true);
+    });
   }).catch(() => {});
 }
 function showHeard(final) {
   const t = (heardFinal + ' ' + heardPart).trim();
-  $('#heard').textContent = t || (live ? '듣고 있어요…' : '마이크를 누르고 암송하세요.');
+  $('#heard').textContent = t || (live ? '듣고 있어요…' : idleMsg());
   if (t) grade(t, final);
 }
-function setLive(v) { live = v; $('#micB').classList.toggle('live', v); $('#micB').setAttribute('aria-label', v ? '암송 멈춤' : '암송 시작'); if (v) $('#heard').textContent = (heardFinal || '듣고 있어요…'); }
+function setLive(v) { live = v; $('#micB').classList.toggle('live', v || seriesOn); $('#micB').setAttribute('aria-label', v || seriesOn ? '듣기 멈춤' : '암송 시작'); }
+let actx = null;
+function ding() {
+  if (st.set.ding === false) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.value = 1046;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.3, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.45);
+    o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + 0.5);
+  } catch (e) {}
+}
+const SRC = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 function startMic() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) {}
   heardFinal = ''; heardPart = ''; res = null; renderPrac();
   if (dict) {
     dict.start().catch(e => { setLive(false); const r = String(e?.code || e?.message || e); toast(r.includes('not_granted') ? '마이크 권한이 없어요. 직접 체크를 이용하세요.' : '음성 인식을 시작하지 못했어요.'); });
     setLive(true); return;
   }
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (SR) {
-    try { wantLive = true; srBase = ''; srRestarts = 0; expN = norm(segsOf(byId(ui.list[ui.idx])).map(s => s[0]).join(' ')); startSR(SR); setLive(true); return; } catch (e) { wantLive = false; }
+  if (SRC()) {
+    seriesOn = true; phase = 'reciting';
+    const c = byId(ui.list[ui.idx]); expN = norm(segsOf(c).map(s => s[0]).join(' '));
+    srBase = ''; ensureMain();
+    $('#heard').textContent = '듣고 있어요… 암송을 시작하세요. "다시" · "다음" · "그만"으로 조작할 수 있어요.';
+    return;
   }
   toast('이 화면에서는 음성 인식을 쓸 수 없어요. 직접 체크를 이용하세요.');
+}
+function ensureMain() {
+  if (wantLive || !SRC()) return;
+  wantLive = true; srRestarts = 0;
+  try { startSR(SRC()); setLive(true); } catch (e) { wantLive = false; }
+}
+function pauseMain() {
+  wantLive = false;
+  if (rec) { rec.onresult = null; rec.onend = null; rec.onerror = null; try { rec.abort(); } catch (e) {} rec = null; }
+  if (dict && live) { skipIdle = true; dict.stop().catch(() => {}); }
+  setLive(false);
+}
+function listenOnce(cb) {
+  if (dict) { onceCb = cb; dict.start().catch(() => { onceCb = null; cb([]); }); setLive(true); return; }
+  const SR = SRC(); if (!SR) { cb([]); return; }
+  const r = new SR(); r.lang = 'ko-KR'; r.continuous = false; r.interimResults = false; r.maxAlternatives = 5;
+  const got = [];
+  r.onresult = e => { for (const x of e.results) for (let k = 0; k < x.length; k++) got.push(x[k].transcript); };
+  r.onerror = () => {};
+  r.onend = () => { onceRec = null; setLive(false); cb(got); };
+  onceRec = r;
+  try { r.start(); setLive(true); } catch (e) { onceRec = null; cb([]); }
 }
 let wantLive = false, srBase = '', srRestarts = 0, expN = '';
 function lcsLen(a, b) {
@@ -735,24 +902,71 @@ function pickAlt(r) {
   for (let k = 0; k < r.length; k++) { const t = r[k].transcript, n = norm(t), s = lcsLen(expN, n) * 2 - n.length; if (s > bs) { bs = s; best = t; } }
   return best;
 }
+const CMDS = {'다시': 'retry', '다시해': 'retry', '다음': 'next', '다음카드': 'next', '넘어가': 'next', '그만': 'stop', '그만해': 'stop', '멈춰': 'stop'};
+function command(r) {
+  if (!r) return null;
+  for (let k = 0; k < r.length; k++) { const n = norm(r[k].transcript); if (CMDS[n]) return CMDS[n]; }
+  return null;
+}
+function doCommand(k) {
+  if (lastCmd.k === k && Date.now() - lastCmd.t < 2000) return;
+  lastCmd = {k, t: Date.now()}; clearTimeout(endT); clearTimeout(autoT);
+  if (k === 'stop') { stopMic(); toast('듣기를 멈췄어요'); return; }
+  if (k === 'next') {
+    if (ui.idx < ui.list.length - 1) { ui.idx++; resetPrac(); renderPrac(); toast('다음 카드로 넘어가요'); }
+    else toast('이 시리즈의 마지막 카드예요');
+    return;
+  }
+  resetPrac(); renderPrac(); toast('처음부터 다시 들을게요');
+}
 function startSR(SR) {
   rec = new SR(); rec.lang = 'ko-KR'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 5;
-  rec.onresult = e => { let f = '', p = ''; for (const r of e.results) { const t = pickAlt(r); if (r.isFinal) f += t + ' '; else p += t; } heardFinal = (srBase + ' ' + f).trim(); heardPart = p; showHeard(false); };
-  rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') { wantLive = false; toast(ev.error === 'audio-capture' ? '마이크를 찾지 못했어요.' : '마이크 권한이 없어요. 크롬 설정에서 마이크를 허용해 주세요.'); } };
+  cut = 0; lastLen = 0;
+  rec.onresult = e => {
+    lastLen = e.results.length;
+    if (seriesOn) { const last = e.results[e.results.length - 1], k = last.isFinal ? command(last) : null; if (k) { cut = lastLen; srBase = ''; heardFinal = ''; heardPart = ''; doCommand(k); return; } }
+    let f = '', p = '';
+    for (let k = cut; k < e.results.length; k++) { const r = e.results[k], t = pickAlt(r); if (r.isFinal) f += t + ' '; else p += t; }
+    heardFinal = (srBase + ' ' + f).trim(); heardPart = p;
+    onSpeech();
+  };
+  rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') { wantLive = false; seriesOn = false; toast(ev.error === 'audio-capture' ? '마이크를 찾지 못했어요.' : '마이크 권한이 없어요. 크롬 설정에서 마이크를 허용해 주세요.'); } };
   rec.onend = () => {
-    if (wantLive && srRestarts < 40) {
+    if (wantLive && srRestarts < 200) {
       srBase = (heardFinal + ' ' + heardPart).trim(); heardFinal = srBase; heardPart = ''; srRestarts++;
       try { startSR(SR); return; } catch (e) {}
     }
-    wantLive = false; setLive(false); showHeard(true);
+    wantLive = false; seriesOn = false; setLive(false);
   };
   rec.start();
 }
+function onSpeech() {
+  const t = (heardFinal + ' ' + heardPart).trim();
+  if (!seriesOn) { showHeard(false); return; }
+  if (phase !== 'reciting') return;
+  $('#heard').textContent = t || '듣고 있어요…';
+  if (!t) return;
+  grade(t, false);
+  clearTimeout(endT);
+  const L = res ? res.cls.length - 1 : -1;
+  if (res && L >= 0 && (res.cls[L] === 'g' || res.cls[L] === 'm')) endT = setTimeout(finishCard, 1300);
+}
+function finishCard() {
+  if (!seriesOn || phase !== 'reciting') return;
+  const t = (heardFinal + ' ' + heardPart).trim(); if (!t) return;
+  grade(t, true);
+  if (res && res.acc < st.set.thr) {
+    phase = 'review';
+    $('#heard').textContent = '노랑은 눌러서 다시 말하고, 빈칸은 눌러서 기억해서 말하세요. "다시"라고 하면 처음부터, "다음"이면 건너뛰어요.';
+  }
+}
 function stopMic() {
+  seriesOn = false; phase = 'reciting'; clearTimeout(endT);
+  if (onceRec) { try { onceRec.onend = null; onceRec.abort(); } catch (e) {} onceRec = null; }
+  if (fixing || onceCb) { fixing = null; if (onceCb) { onceCb = null; if (dict && live) { skipIdle = true; dict.stop().catch(() => {}); } } }
   wantLive = false;
-  if (!live) return;
-  if (dict) dict.stop().catch(() => {}).finally(() => { setLive(false); showHeard(true); });
-  else if (rec) { try { rec.stop(); } catch (e) {} }
+  if (rec) { const r = rec; r.onresult = null; r.onend = null; try { r.stop(); } catch (e) {} rec = null; }
+  if (dict && live && !skipIdle) dict.stop().catch(() => {}).finally(() => { setLive(false); });
   setLive(false);
 }
 
@@ -760,7 +974,7 @@ function stopMic() {
 function renderSettings() {
   $('#modes').innerHTML = MODES.map((m, i) => `<label class="opt"><input type="radio" name="mode" value="${m.id}" ${st.set.mode===m.id?'checked':''}><span>${i+1}. ${m.t}<small>${m.d}</small></span></label>`).join('');
   $('#thr').value = String(st.set.thr);
-  renderEditCnt();
+  renderEditCnt(); renderPron(); $('#dingC').checked = st.set.ding !== false;
   $('#skins').innerHTML = SKINS.map(s => `<button class="skin ${st.set.skin===s.id?'on':''}" data-skin="${s.id}" aria-pressed="${st.set.skin===s.id}"><div class="pv"><div style="background:${s.hd};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 64 64" width="26" height="26"><circle cx="32" cy="32" r="24" fill="none" stroke="rgb(255 255 255 / .25)" stroke-width="12"/><circle cx="32" cy="32" r="24" fill="none" stroke="${s.acc}" stroke-width="12" stroke-linecap="round" stroke-dasharray="100 151" transform="rotate(-90 32 32)"/></svg></div><p style="background:${s.body}"></p></div><b>${s.t}</b></button>`).join('');
   $('#oyoList').innerHTML = st.oyo.length ? st.oyo.map(o => `<div class="oyoitem"><span><b>${esc(o.t)}</b> · ${esc(o.ref)}</span><button class="link" data-oyoedit="${esc(o.id)}">편집</button></div>`).join('') : '<p class="note">아직 없습니다.</p>';
 }
@@ -785,7 +999,11 @@ function bulkApply(txt) {
   return {ok, miss};
 }
 function renderEditCnt() { const n = Object.keys(st.edits).length; $('#editCnt').textContent = n ? `지금 본문을 바꾼 카드: ${n}장 / 240장` : '지금은 모든 카드가 기본 본문(개역한글)입니다.'; }
-function applySkin() { if (st.set.skin === 'classic') delete document.documentElement.dataset.skin; else document.documentElement.dataset.skin = st.set.skin; }
+function renderPron() {
+  const V2 = byId, rows = [];
+  for (const cid in st.pron) { const c = V2(cid); for (const key in st.pron[cid]) { const e = st.pron[cid][key]; for (const h in e.h) rows.push(`<div class="prow"><span><b>${esc(c ? cardNo(c) : cid)}</b> '${esc(h)}' → '${esc(e.w)}' <small class="note">${e.h[h] >= 2 ? '자동 인정' : '1번 확인'}</small></span><button class="link" data-pdel="${esc(cid + '\u0001' + key + '\u0001' + h)}">지우기</button></div>`); } }
+  $('#pronList').innerHTML = rows.length ? rows.join('') : '<p class="note">아직 기억한 발음이 없습니다.</p>';
+}function applySkin() { if (st.set.skin === 'classic') delete document.documentElement.dataset.skin; else document.documentElement.dataset.skin = st.set.skin; }
 
 function cardForm(c, isOyo) {
   $('#sheet').innerHTML = `<h3 style="margin:0">${isOyo ? (c ? '내 구절 편집' : '내 구절 추가') : '카드 본문 편집'}</h3>
@@ -818,7 +1036,7 @@ function merge(o) {
   if (!o || typeof o !== 'object') return;
   for (const d in o.logs || {}) { st.logs[d] = st.logs[d] || {}; for (const id in o.logs[d]) { const a = o.logs[d][id], b = st.logs[d][id]; if (!b || (a.a||0) > (b.a||0)) st.logs[d][id] = a; } }
   for (const id in o.last || {}) if (!st.last[id] || (o.last[id].d||0) > (st.last[id].d||0)) st.last[id] = o.last[id];
-  if ((o.mt||0) > (st.mt||0)) { st.edits = o.edits || {}; st.oyo = o.oyo || []; st.set = Object.assign(st.set, o.set || {}); st.mt = o.mt; }
+  if ((o.mt||0) > (st.mt||0)) { st.edits = o.edits || {}; st.oyo = o.oyo || []; st.set = Object.assign(st.set, o.set || {}); if (o.pron) st.pron = o.pron; st.mt = o.mt; }
   fixSkin();
 }
 const backupText = () => JSON.stringify({app: 'navi-memory', v: 1, at: new Date().toISOString(), ...st});
@@ -899,6 +1117,8 @@ async function cloudPush() {
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.fix !== undefined) { fixWord(+t.dataset.fix); return; }
+  if (t.dataset.pdel) { const [cid, key, h] = t.dataset.pdel.split('\u0001'); const e = st.pron[cid]?.[key]; if (e) { delete e.h[h]; if (!Object.keys(e.h).length) delete st.pron[cid][key]; if (!Object.keys(st.pron[cid]).length) delete st.pron[cid]; save(true); renderPron(); toast('지웠어요'); } return; }
   if (t.dataset.tab) { setTab(t.dataset.tab); return; }
   if (t.id === 'allT') { $('#allB').click(); return; }
   if (t.dataset.nexts) { const [a, b] = t.dataset.nexts.split('|'); goNextSeries(a, b); return; }
@@ -926,7 +1146,7 @@ $('#resetAll').onclick = () => {
 $('#allB').onclick = () => { const b = $('#allBox'); b.hidden = !b.hidden; $('#allB').textContent = b.hidden ? '60구절 · 180구절 전체 보기 ›' : '전체 보기 닫기 ˄'; if (!b.hidden) { $('#allB').hidden = false; b.scrollIntoView({behavior: 'smooth', block: 'start'}); } };
 $('#calPrev').onclick = () => { ui.calM.setMonth(ui.calM.getMonth()-1); renderCal(); };
 $('#calNext').onclick = () => { ui.calM.setMonth(ui.calM.getMonth()+1); renderCal(); };
-$('#micB').onclick = () => live ? stopMic() : startMic();
+$('#micB').onclick = () => (live || seriesOn || fixing) ? stopMic() : startMic();
 $('#retryB').onclick = () => { resetPrac(); renderPrac(); };
 $('#passB').onclick = () => { if (res && res.acc >= st.set.thr) pass(false); };
 $('#manualB').onclick = () => pass(true);
@@ -938,6 +1158,7 @@ $('#oyoAdd').onclick = () => cardForm(null, true);
 $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
 $('#modes').onchange = e => { st.set.mode = e.target.value; save(true); };
 $('#thr').onchange = e => { st.set.thr = +e.target.value; save(true); };
+$('#dingC').onchange = e => { st.set.ding = e.target.checked; save(true); if (e.target.checked) ding(); };
 $('#dlB').onclick = () => {
   const name = `성경암송기록-${today()}.json`, data = backupText();
   if (downloads) { downloads.save({filename: name, data}).then(() => toast('백업 파일을 저장했어요')).catch(() => toast('저장이 취소되었어요. 복사 버튼을 써 보세요.')); return; }
