@@ -724,7 +724,7 @@ function renderPrac() {
   if (res && !res.live) {
     const ok = res.acc >= st.set.thr, ny = res.cls.filter(x => x === 'y').length, nb = res.cls.filter(x => x === 'r').length;
     const tip = [ny ? `노랑 ${ny}곳은 눌러서 다시 말하기` : '', nb ? `빈칸 ${nb}곳은 눌러서 기억해서 말하기` : ''].filter(Boolean).join(' · ');
-    $('#score').innerHTML = `<b style="color:${ok?'var(--ok)':'var(--bad)'}">${res.acc}%</b><span>${ok ? (tip ? `통과! ${tip}도 해 보세요.` : '완벽합니다!') : (tip || '다시 암송해 보세요.')}</span>`;
+    $('#score').innerHTML = `<b style="color:${ok?'var(--ok)':'var(--bad)'}">${res.acc}%</b><span>${ok ? (tip ? `통과 점수예요. ${tip}로 확인한 뒤 복습 완료 체크를 누르세요.` : (isClean(res) ? '완벽합니다!' : '정답을 확인했으면 복습 완료 체크를 누르세요.')) : (tip || '다시 암송해 보세요.')}</span>`;
     $('#passB').disabled = !ok;
   } else if (res && res.live) { $('#score').innerHTML = ''; $('#passB').disabled = true; }
   else { $('#score').innerHTML = ''; $('#passB').disabled = true; }
@@ -749,10 +749,11 @@ function grade(text, final) {
   renderPrac();
   if (final) maybeAutoPass();
 }
+const isClean = r => r.cls.every(k => k === 'g' || k === 'm' || k === 'f' || k === '');
 function maybeAutoPass() {
-  if (!res || res.live || res.acc < st.set.thr || !$('#pracV').classList.contains('on')) return;
+  if (!res || res.live || res.acc < st.set.thr || !isClean(res) || !$('#pracV').classList.contains('on')) return;
   const id = ui.list[ui.idx]; clearTimeout(autoT);
-  autoT = setTimeout(() => { if (res && !res.live && ui.list[ui.idx] === id && res.acc >= st.set.thr) { ding(); pass(false); } }, 700);
+  autoT = setTimeout(() => { if (res && !res.live && ui.list[ui.idx] === id && res.acc >= st.set.thr && isClean(res)) { ding(); pass(false); } }, 700);
 }
 function pass(manual) {
   const c = byId(ui.list[ui.idx]); if (!c) return;
@@ -803,8 +804,8 @@ function finishFix(alts) {
   else toast(alts.length ? `'${w.w}'로 듣지 못했어요. 다시 눌러 말해 보세요.` : '소리를 듣지 못했어요. 다시 눌러 말해 보세요.');
   res.acc = accOf(res); renderPrac();
   $('#heard').textContent = alts.length ? '들은 말: ' + alts[0] : '…';
-  if (res.acc >= st.set.thr) maybeAutoPass();
-  else if (seriesOn) { phase = 'review'; ensureMain(); }
+  if (seriesOn) { phase = 'review'; ensureMain(); }
+  maybeAutoPass();
 }
 function rememberPron(c, i, w, heard) {
   if (!heard || heard === w.n) return;
@@ -913,6 +914,7 @@ function doCommand(k) {
   lastCmd = {k, t: Date.now()}; clearTimeout(endT); clearTimeout(autoT);
   if (k === 'stop') { stopMic(); toast('듣기를 멈췄어요'); return; }
   if (k === 'next') {
+    if (res && !res.live && res.acc >= st.set.thr) { pass(false); return; }
     if (ui.idx < ui.list.length - 1) { ui.idx++; resetPrac(); renderPrac(); toast('다음 카드로 넘어가요'); }
     else toast('이 시리즈의 마지막 카드예요');
     return;
@@ -955,9 +957,11 @@ function finishCard() {
   if (!seriesOn || phase !== 'reciting') return;
   const t = (heardFinal + ' ' + heardPart).trim(); if (!t) return;
   grade(t, true);
-  if (res && res.acc < st.set.thr) {
+  if (res && !(res.acc >= st.set.thr && isClean(res))) {
     phase = 'review';
-    $('#heard').textContent = '노랑은 눌러서 다시 말하고, 빈칸은 눌러서 기억해서 말하세요. "다시"라고 하면 처음부터, "다음"이면 건너뛰어요.';
+    $('#heard').textContent = res.acc >= st.set.thr
+      ? '통과 점수예요. 표시된 곳을 확인하고 고친 뒤, "다음"이라고 하거나 복습 완료 체크를 누르면 넘어가요.'
+      : '노랑은 눌러서 다시 말하고, 빈칸은 눌러서 기억해서 말하세요. "다시"라고 하면 처음부터, "다음"이면 건너뛰어요.';
   }
 }
 function stopMic() {
