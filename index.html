@@ -970,6 +970,19 @@ function stopMic() {
   setLive(false);
 }
 
+/* ---------- 암송 화면에서는 화면 켜 두기 ---------- */
+let wakeLock = null;
+async function syncWake() {
+  const want = $('#pracV').classList.contains('on') && document.visibilityState === 'visible';
+  try {
+    if (want && !wakeLock && navigator.wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+    else if (!want && wakeLock) { const w = wakeLock; wakeLock = null; await w.release(); }
+  } catch (e) { wakeLock = null; }
+}
+new MutationObserver(syncWake).observe($('#pracV'), {attributes: true, attributeFilter: ['class']});
+document.addEventListener('visibilitychange', syncWake);
+document.addEventListener('click', () => { if (!wakeLock) syncWake(); }, true);
+
 /* ---------- settings ---------- */
 function renderSettings() {
   $('#modes').innerHTML = MODES.map((m, i) => `<label class="opt"><input type="radio" name="mode" value="${m.id}" ${st.set.mode===m.id?'checked':''}><span>${i+1}. ${m.t}<small>${m.d}</small></span></label>`).join('');
